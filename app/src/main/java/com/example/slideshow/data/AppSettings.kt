@@ -1,0 +1,25 @@
+package com.example.slideshow.data
+
+import android.net.Uri
+
+enum class SortOrder {
+    NAME,
+    DATE_ADDED,
+    DATE_IMAGE,
+    RANDOM
+}
+
+data class AppSettings(
+    val folderUri: Uri? = null,
+    val folderPathText: String = "No folder selected",
+    val transitionIntervalSec: Int = 15,
+    val sortOrder: SortOrder = SortOrder.RANDOM,
+    val weatherLat: Double = 48.8566, // Default: Paris
+    val weatherLon: Double = 2.3522,
+    val weatherCity: String = "Paris",
+    val isSleepScheduleEnabled: Boolean = false,
+    val sleepStartHour: Int = 22,
+    val sleepStartMinute: Int = 0,
+    val sleepEndHour: Int = 7,
+    val sleepEndMinute: Int = 0
+)

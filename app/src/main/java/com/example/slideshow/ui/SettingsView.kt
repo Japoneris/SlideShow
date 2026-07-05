@@ -1,0 +1,390 @@
+package com.example.slideshow.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.slideshow.data.AppSettings
+import com.example.slideshow.data.SortOrder
+
+@Composable
+fun SettingsView(
+    settings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
+    onPickFolder: () -> Unit,
+    onBack: () -> Unit
+) {
+    val scrollState = rememberScrollState()
+
+    // Temporary states to allow entering text without triggering instant rebuilds of everything
+    var latInput by remember { mutableStateOf(settings.weatherLat.toString()) }
+    var lonInput by remember { mutableStateOf(settings.weatherLon.toString()) }
+    var cityInput by remember { mutableStateOf(settings.weatherCity) }
+    var customIntervalInput by remember { mutableStateOf(settings.transitionIntervalSec.toString()) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF0F172A),
+                        Color(0xFF1E293B)
+                    )
+                )
+            )
+            .padding(16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+        ) {
+            // Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Application Settings",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+
+            // Card 1: Collection Folder Picker
+            SettingsSection(title = "Photo Source Collection") {
+                Text(
+                    text = "Selected Folder:",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 14.sp
+                )
+                Text(
+                    text = settings.folderPathText,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                Button(
+                    onClick = onPickFolder,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Filled.Folder, contentDescription = "Folder")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Select Folder Directory")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Card 2: Slideshow Settings
+            SettingsSection(title = "Slideshow Parameters") {
+                Text(
+                    text = "Transition Timing Interval (seconds)",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 14.sp
+                )
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    listOf(15, 30).forEach { sec ->
+                        val isSelected = settings.transitionIntervalSec == sec
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { 
+                                onSettingsChanged(settings.copy(transitionIntervalSec = sec))
+                                customIntervalInput = sec.toString()
+                            },
+                            label = { Text("$sec sec", color = if (isSelected) Color.White else Color(0xFF94A3B8)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFF10B981)
+                            )
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = customIntervalInput,
+                        onValueChange = { newValue ->
+                            customIntervalInput = newValue
+                            newValue.toIntOrNull()?.let {
+                                onSettingsChanged(settings.copy(transitionIntervalSec = it))
+                            }
+                        },
+                        label = { Text("Custom Seconds", color = Color(0xFF94A3B8)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.width(150.dp),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF38BDF8),
+                            unfocusedBorderColor = Color(0xFF475569)
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Image Display Order",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 14.sp
+                )
+
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    SortOrder.values().forEach { order ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = settings.sortOrder == order,
+                                onClick = { onSettingsChanged(settings.copy(sortOrder = order)) },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = Color(0xFF38BDF8),
+                                    unselectedColor = Color(0xFF475569)
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = when (order) {
+                                    SortOrder.NAME -> "Alphabetical by file name"
+                                    SortOrder.DATE_ADDED -> "By Date Added (latest modifications)"
+                                    SortOrder.DATE_IMAGE -> "By Photograph Metadata Date"
+                                    SortOrder.RANDOM -> "At Random (Shuffle)"
+                                },
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Card 3: Weather Configuration
+            SettingsSection(title = "Weather Widget Location") {
+                OutlinedTextField(
+                    value = cityInput,
+                    onValueChange = {
+                        cityInput = it
+                        onSettingsChanged(settings.copy(weatherCity = it))
+                    },
+                    label = { Text("City Name", color = Color(0xFF94A3B8)) },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color(0xFF38BDF8),
+                        unfocusedBorderColor = Color(0xFF475569)
+                    )
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    OutlinedTextField(
+                        value = latInput,
+                        onValueChange = {
+                            latInput = it
+                            it.toDoubleOrNull()?.let { lat ->
+                                onSettingsChanged(settings.copy(weatherLat = lat))
+                            }
+                        },
+                        label = { Text("Latitude", color = Color(0xFF94A3B8)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF38BDF8),
+                            unfocusedBorderColor = Color(0xFF475569)
+                        )
+                    )
+
+                    OutlinedTextField(
+                        value = lonInput,
+                        onValueChange = {
+                            lonInput = it
+                            it.toDoubleOrNull()?.let { lon ->
+                                onSettingsChanged(settings.copy(weatherLon = lon))
+                            }
+                        },
+                        label = { Text("Longitude", color = Color(0xFF94A3B8)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF38BDF8),
+                            unfocusedBorderColor = Color(0xFF475569)
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Card 4: Screen / Power Saving Schedules (P0)
+            SettingsSection(title = "Tablet Sleep Schedule (Simulation)") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Enable Daily Screen Sleep Hours",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Fades screen to black to prevent burn-in",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
+                        )
+                    }
+                    Switch(
+                        checked = settings.isSleepScheduleEnabled,
+                        onCheckedChange = { onSettingsChanged(settings.copy(isSleepScheduleEnabled = it)) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF10B981)
+                        )
+                    )
+                }
+
+                if (settings.isSleepScheduleEnabled) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Start Hour selector
+                        OutlinedTextField(
+                            value = "${settings.sleepStartHour.toString().padStart(2, '0')}:${settings.sleepStartMinute.toString().padStart(2, '0')}",
+                            onValueChange = {
+                                val parts = it.split(":")
+                                if (parts.size == 2) {
+                                    val h = parts[0].toIntOrNull()
+                                    val m = parts[1].toIntOrNull()
+                                    if (h in 0..23 && m in 0..59) {
+                                        onSettingsChanged(settings.copy(sleepStartHour = h!!, sleepStartMinute = m!!))
+                                    }
+                                }
+                            },
+                            label = { Text("Sleep Start (HH:MM)", color = Color(0xFF94A3B8)) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF38BDF8)
+                            )
+                        )
+
+                        // End Hour selector
+                        OutlinedTextField(
+                            value = "${settings.sleepEndHour.toString().padStart(2, '0')}:${settings.sleepEndMinute.toString().padStart(2, '0')}",
+                            onValueChange = {
+                                val parts = it.split(":")
+                                if (parts.size == 2) {
+                                    val h = parts[0].toIntOrNull()
+                                    val m = parts[1].toIntOrNull()
+                                    if (h in 0..23 && m in 0..59) {
+                                        onSettingsChanged(settings.copy(sleepEndHour = h!!, sleepEndMinute = m!!))
+                                    }
+                                }
+                            },
+                            label = { Text("Sleep End (HH:MM)", color = Color(0xFF94A3B8)) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF38BDF8)
+                            )
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0x113B82F6)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Info, contentDescription = "Info", tint = Color(0xFF38BDF8))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "During this schedule, the app dims the display backlight entirely and blocks inputs, simulating hardware off. Double tap screen to temporarily override.",
+                                fontSize = 11.sp,
+                                color = Color(0xFF94A3B8)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@Composable
+fun SettingsSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0x1AFFFFFF)),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = Color(0xFF38BDF8),
+                    fontWeight = FontWeight.Bold
+                ),
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            content()
+        }
+    }
+}

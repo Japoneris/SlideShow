@@ -1,0 +1,155 @@
+package com.example.slideshow
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import com.example.slideshow.data.AppSettings
+import com.example.slideshow.data.ImageItem
+import com.example.slideshow.data.ImageLoader
+import com.example.slideshow.data.SortOrder
+import com.example.slideshow.ui.MainScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    private val TAG = "MainActivity"
+
+    private var settingsState by mutableStateOf(AppSettings())
+    private var imagesState by mutableStateOf<List<ImageItem>>(emptyList())
+
+    // Result launcher for SAF directory picker
+    private val openDirectoryLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                // Grant persistent read access to the directory
+                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                contentResolver.takePersistableUriPermission(uri, takeFlags)
+
+                // Get user friendly path representation
+                val docPath = uri.path ?: ""
+                val folderName = docPath.substringAfterLast("/").substringAfterLast(":")
+                val folderDisplay = if (folderName.isEmpty()) "Root Folder" else folderName
+
+                settingsState = settingsState.copy(
+                    folderUri = uri,
+                    folderPathText = folderDisplay
+                )
+                saveSettings()
+                scanImages()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to take persistable URI permission or parse folder name", e)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        loadSettings()
+
+        // Scan images on launch if a folder is already configured
+        scanImages()
+
+        setContent {
+            MaterialTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    MainScreen(
+                        settings = settingsState,
+                        images = imagesState,
+                        onSettingsChanged = { updatedSettings ->
+                            settingsState = updatedSettings
+                            saveSettings()
+                        },
+                        onPickFolder = {
+                            openDirectoryLauncher.launch(null)
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun scanImages() {
+        val uri = settingsState.folderUri ?: return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val list = ImageLoader.scanDirectory(this@MainActivity, uri)
+            withContext(Dispatchers.Main) {
+                imagesState = list
+                Log.d(TAG, "Scanned ${list.size} images from directory.")
+            }
+        }
+    }
+
+    private fun loadSettings() {
+        val prefs = getSharedPreferences("slideshow_prefs", MODE_PRIVATE)
+        val uriStr = prefs.getString("folder_uri", null)
+        val folderPathText = prefs.getString("folder_path_text", "No folder selected")
+        val interval = prefs.getInt("interval", 15)
+        val sortOrderName = prefs.getString("sort_order", SortOrder.RANDOM.name)
+        val lat = prefs.getFloat("weather_lat", 48.8566f).toDouble()
+        val lon = prefs.getFloat("weather_lon", 2.3522f).toDouble()
+        val city = prefs.getString("weather_city", "Paris") ?: "Paris"
+        val sleepEnabled = prefs.getBoolean("sleep_enabled", false)
+        val sleepStartH = prefs.getInt("sleep_start_h", 22)
+        val sleepStartM = prefs.getInt("sleep_start_m", 0)
+        val sleepEndH = prefs.getInt("sleep_end_h", 7)
+        val sleepEndM = prefs.getInt("sleep_end_m", 0)
+
+        val folderUri = uriStr?.let { Uri.parse(it) }
+
+        val parsedSortOrder = try {
+            SortOrder.valueOf(sortOrderName ?: SortOrder.RANDOM.name)
+        } catch (e: Exception) {
+            SortOrder.RANDOM
+        }
+
+        settingsState = AppSettings(
+            folderUri = folderUri,
+            folderPathText = folderPathText ?: "No folder selected",
+            transitionIntervalSec = interval,
+            sortOrder = parsedSortOrder,
+            weatherLat = lat,
+            weatherLon = lon,
+            weatherCity = city,
+            isSleepScheduleEnabled = sleepEnabled,
+            sleepStartHour = sleepStartH,
+            sleepStartMinute = sleepStartM,
+            sleepEndHour = sleepEndH,
+            sleepEndMinute = sleepEndM
+        )
+    }
+
+    private fun saveSettings() {
+        val prefs = getSharedPreferences("slideshow_prefs", MODE_PRIVATE)
+        prefs.edit().apply {
+            putString("folder_uri", settingsState.folderUri?.toString())
+            putString("folder_path_text", settingsState.folderPathText)
+            putInt("interval", settingsState.transitionIntervalSec)
+            putString("sort_order", settingsState.sortOrder.name)
+            putFloat("weather_lat", settingsState.weatherLat.toFloat())
+            putFloat("weather_lon", settingsState.weatherLon.toFloat())
+            putString("weather_city", settingsState.weatherCity)
+            putBoolean("sleep_enabled", settingsState.isSleepScheduleEnabled)
+            putInt("sleep_start_h", settingsState.sleepStartHour)
+            putInt("sleep_start_m", settingsState.sleepStartMinute)
+            putInt("sleep_end_h", settingsState.sleepEndHour)
+            putInt("sleep_end_m", settingsState.sleepEndMinute)
+            apply()
+        }
+    }
+}
