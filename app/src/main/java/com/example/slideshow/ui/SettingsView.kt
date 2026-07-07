@@ -192,6 +192,38 @@ fun SettingsView(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Card: Widgets Configuration
+            SettingsSection(title = "Widgets Configuration") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Enable Calendar Widget",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Display monthly calendar grid on screens",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
+                        )
+                    }
+                    Switch(
+                        checked = settings.isCalendarEnabled,
+                        onCheckedChange = { onSettingsChanged(settings.copy(isCalendarEnabled = it)) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF10B981)
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Card 3: Weather Configuration
             SettingsSection(title = "Weather Widget Location") {
                 OutlinedTextField(

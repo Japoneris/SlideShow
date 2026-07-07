@@ -1,6 +1,7 @@
 package com.example.slideshow.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -31,6 +32,10 @@ import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.ImageItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -87,10 +92,10 @@ fun SlideshowView(
     var showControls by remember { mutableStateOf(true) }
 
     // Auto-advance logic
-    LaunchedEffect(pagerState.currentPage, isPlaying, settings.transitionIntervalSec) {
+    LaunchedEffect(pagerState.settledPage, isPlaying, settings.transitionIntervalSec) {
         if (isPlaying) {
             delay(settings.transitionIntervalSec * 1000L)
-            val nextPage = (pagerState.currentPage + 1) % images.size
+            val nextPage = (pagerState.settledPage + 1) % images.size
             pagerState.animateScrollToPage(nextPage)
         }
     }
@@ -128,6 +133,85 @@ fun SlideshowView(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
                 )
+            }
+        }
+
+        // Compact Calendar Overlay (Always visible if enabled)
+        if (settings.isCalendarEnabled) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp)
+                    .width(220.dp)
+                    .background(Color(0xB30F172A), RoundedCornerShape(16.dp))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp))
+                    .padding(12.dp)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val yearMonth = remember { YearMonth.now() }
+                    val monthName = remember { yearMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
+                    
+                    Text(
+                        text = "$monthName ${yearMonth.year}",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    // Weekday headers
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        listOf("M", "T", "W", "T", "F", "S", "S").forEach { d ->
+                            Text(
+                                text = d,
+                                modifier = Modifier.weight(1f),
+                                color = Color(0xFF94A3B8),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    
+                    val startDay = remember { yearMonth.atDay(1).dayOfWeek.value }
+                    val daysInMonth = remember { yearMonth.lengthOfMonth() }
+                    val totalCells = remember { ((startDay - 1) + daysInMonth + 6) / 7 * 7 }
+                    val today = remember { LocalDate.now().dayOfMonth }
+                    
+                    val rowsCount = totalCells / 7
+                    for (r in 0 until rowsCount) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            for (c in 0 until 7) {
+                                val index = r * 7 + c
+                                val dayNum = index - (startDay - 2)
+                                val isValidDay = dayNum in 1..daysInMonth
+                                val isToday = isValidDay && dayNum == today
+                                
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .background(
+                                            color = if (isToday) Color(0xFF38BDF8) else Color.Transparent,
+                                            shape = RoundedCornerShape(6.dp)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isValidDay) {
+                                        Text(
+                                            text = dayNum.toString(),
+                                            color = if (isToday) Color(0xFF0F172A) else Color.White,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                }
             }
         }
 

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +22,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import coil.compose.AsyncImage
+import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
@@ -35,11 +43,13 @@ import java.util.*
 @Composable
 fun FrontpageView(
     settings: AppSettings,
+    images: List<ImageItem>,
     weatherInfo: WeatherInfo?,
     isFetchingWeather: Boolean,
     onRefreshWeather: () -> Unit,
     onStartSlideshow: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onMenuClick: () -> Unit
 ) {
     // Live clock and date
     var timeText by remember { mutableStateOf("") }
@@ -57,25 +67,45 @@ fun FrontpageView(
         }
     }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     // Modern dark-themed dashboard background with neon highlights
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF0F172A), // Slate 900
-                        Color(0xFF1E1B4B)  // Indigo 950
+        modifier = Modifier.fillMaxSize()
+    ) {
+        // Gradient base background
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF0F172A), // Slate 900
+                            Color(0xFF1E1B4B)  // Indigo 950
+                        )
                     )
                 )
+        )
+
+        // Dimmed collection background image if available
+        if (images.isNotEmpty()) {
+            AsyncImage(
+                model = images.first().uri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                alpha = 0.25f
             )
-            .padding(24.dp)
-    ) {
+        }
+
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Section: Time, Date & Quick Control Buttons
+            // Top Section: Time, Date & Hamburger/Quick Buttons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -83,283 +113,131 @@ fun FrontpageView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = timeText,
-                        style = MaterialTheme.typography.displayLarge.copy(
-                            fontSize = 64.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF38BDF8) // Sky blue neon
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onMenuClick,
+                        modifier = Modifier
+                            .background(Color(0x22FFFFFF), RoundedCornerShape(12.dp))
+                            .size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Menu,
+                            contentDescription = "Menu",
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp)
                         )
-                    )
-                    Text(
-                        text = dateText,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            color = Color(0xFF94A3B8),
-                            fontWeight = FontWeight.Medium
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text(
+                            text = timeText,
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontSize = if (isLandscape) 56.sp else 36.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF38BDF8) // Sky blue neon
+                            )
                         )
-                    )
+                        Text(
+                            text = dateText,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                color = Color(0xFF94A3B8),
+                                fontWeight = FontWeight.Medium,
+                                fontSize = if (isLandscape) 18.sp else 13.sp
+                            )
+                        )
+                    }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Start Slideshow Button
-                    Button(
-                        onClick = onStartSlideshow,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)), // Emerald
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(56.dp)
-                    ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = Color.White)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Start Slideshow", fontWeight = FontWeight.Bold, color = Color.White)
-                    }
+                if (isLandscape) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // Start Slideshow Button
+                        Button(
+                            onClick = onStartSlideshow,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)), // Emerald
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(56.dp)
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Start Slideshow", fontWeight = FontWeight.Bold, color = Color.White)
+                        }
 
-                    // Settings Button
-                    Button(
-                        onClick = onOpenSettings,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF475569)), // Slate 600
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(56.dp)
-                    ) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
+                        // Settings Button
+                        Button(
+                            onClick = onOpenSettings,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF475569)), // Slate 600
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(56.dp)
+                        ) {
+                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
+                        }
                     }
                 }
             }
 
-            // Middle Section: Grid containing Widgets (Weather & Calendar)
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                // Weather Widget Card (Glassmorphic)
-                Box(
-                    modifier = Modifier
-                        .weight(1.2f)
-                        .fillMaxHeight()
-                        .background(Color(0x1FFFFFFF), RoundedCornerShape(24.dp))
-                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
-                        .padding(20.dp)
+            // Middle Section: Responsive layout with Weather and Calendar
+            val middleSectionModifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+
+            if (isLandscape) {
+                Row(
+                    modifier = middleSectionModifier,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    // Weather Card
+                    Box(
+                        modifier = Modifier
+                            .weight(if (settings.isCalendarEnabled) 1.2f else 3f)
+                            .fillMaxHeight()
+                    ) {
+                        WeatherWidgetCard(
+                            settings = settings,
+                            weatherInfo = weatherInfo,
+                            isFetchingWeather = isFetchingWeather,
+                            onRefreshWeather = onRefreshWeather
+                        )
+                    }
+
+                    // Calendar Card
+                    if (settings.isCalendarEnabled) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1.8f)
+                                .fillMaxHeight()
                         ) {
-                            Text(
-                                text = "Weather: ${settings.weatherCity}",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                            IconButton(onClick = onRefreshWeather, modifier = Modifier.size(36.dp)) {
-                                if (isFetchingWeather) {
-                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                                } else {
-                                    Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White)
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        if (weatherInfo != null) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${weatherInfo.currentTemp}°C",
-                                    style = MaterialTheme.typography.displayMedium.copy(
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Text(
-                                    text = WeatherService.getWeatherDescription(weatherInfo.currentConditionCode),
-                                    style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFE2E8F0)),
-                                    fontSize = 18.sp
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Text(
-                                text = "3-Day Forecast",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = Color(0xFF94A3B8),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            weatherInfo.forecast.take(3).forEach { day ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = day.date.substring(5), // Show mm-dd
-                                        style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFCBD5E1))
-                                    )
-                                    Text(
-                                        text = WeatherService.getWeatherDescription(day.conditionCode).substringAfter(" ").substringBefore(" "),
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                    Text(
-                                        text = "${day.minTemp}° / ${day.maxTemp}°",
-                                        style = MaterialTheme.typography.bodyLarge.copy(
-                                            color = Color.White,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    )
-                                }
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "No weather data. Tap refresh to load.",
-                                    color = Color(0xFF94A3B8),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                            CalendarWidgetCard()
                         }
                     }
                 }
-
-                // Calendar Widget Card (Glassmorphic)
-                Box(
-                    modifier = Modifier
-                        .weight(1.8f)
-                        .fillMaxHeight()
-                        .background(Color(0x1FFFFFFF), RoundedCornerShape(24.dp))
-                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
-                        .padding(20.dp)
+            } else {
+                // Portrait layout: vertical stack
+                Column(
+                    modifier = middleSectionModifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    // Weather Card (full width, fixed height)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp)
                     ) {
-                        // Monthly Grid (Left Side)
-                        Column(modifier = Modifier.weight(1.2f)) {
-                            val yearMonth = YearMonth.now()
-                            val monthName = yearMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
-                            
-                            Text(
-                                text = "$monthName ${yearMonth.year}",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
+                        WeatherWidgetCard(
+                            settings = settings,
+                            weatherInfo = weatherInfo,
+                            isFetchingWeather = isFetchingWeather,
+                            onRefreshWeather = onRefreshWeather
+                        )
+                    }
 
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Day of week headers
-                            val daysOfWeek = listOf("M", "T", "W", "T", "F", "S", "S")
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                daysOfWeek.forEach { day ->
-                                    Text(
-                                        text = day,
-                                        modifier = Modifier.weight(1f),
-                                        color = Color(0xFF94A3B8),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            // Grid days calculator
-                            val startDay = yearMonth.atDay(1).dayOfWeek.value // 1 = Mon, 7 = Sun
-                            val daysInMonth = yearMonth.lengthOfMonth()
-                            val totalCells = ((startDay - 1) + daysInMonth + 6) / 7 * 7
-                            val today = LocalDate.now().dayOfMonth
-
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(7),
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                items(totalCells) { index ->
-                                    val dayNum = index - (startDay - 2)
-                                    val isValidDay = dayNum in 1..daysInMonth
-                                    val isToday = isValidDay && dayNum == today
-
-                                    Box(
-                                        modifier = Modifier
-                                            .aspectRatio(1f)
-                                            .background(
-                                                color = if (isToday) Color(0xFF38BDF8) else Color.Transparent,
-                                                shape = RoundedCornerShape(8.dp)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (isValidDay) {
-                                            Text(
-                                                text = dayNum.toString(),
-                                                color = if (isToday) Color(0xFF0F172A) else Color.White,
-                                                fontSize = 14.sp,
-                                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Agenda / Event list (Right Side)
-                        Column(
+                    // Calendar Card (full width, fixed height)
+                    if (settings.isCalendarEnabled) {
+                        Box(
                             modifier = Modifier
-                                .weight(0.8f)
-                                .fillMaxHeight()
-                                .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(12.dp))
-                                .background(Color(0x0AFFFFFF), RoundedCornerShape(12.dp))
-                                .padding(12.dp)
+                                .fillMaxWidth()
+                                .height(380.dp)
                         ) {
-                            Text(
-                                text = "Today's Agenda",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            val mockEvents = listOf(
-                                "08:00 - Syncthing Sync",
-                                "12:00 - Lunch with family",
-                                "19:00 - Slideshow review"
-                            )
-
-                            mockEvents.forEach { event ->
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = Color(0x1FFFFFFF)),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = event,
-                                        modifier = Modifier.padding(8.dp),
-                                        fontSize = 11.sp,
-                                        color = Color(0xFFE2E8F0)
-                                    )
-                                }
-                            }
+                            CalendarWidgetCard()
                         }
                     }
                 }
@@ -382,3 +260,246 @@ fun FrontpageView(
         }
     }
 }
+
+@Composable
+fun WeatherWidgetCard(
+    settings: AppSettings,
+    weatherInfo: WeatherInfo?,
+    isFetchingWeather: Boolean,
+    onRefreshWeather: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0x1FFFFFFF), RoundedCornerShape(24.dp))
+            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
+            .padding(20.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Weather: ${settings.weatherCity}",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                IconButton(onClick = onRefreshWeather, modifier = Modifier.size(36.dp)) {
+                    if (isFetchingWeather) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                    } else {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (weatherInfo != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${weatherInfo.currentTemp}°C",
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = WeatherService.getWeatherDescription(weatherInfo.currentConditionCode),
+                        style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFE2E8F0)),
+                        fontSize = 18.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "3-Day Forecast",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = Color(0xFF94A3B8),
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                weatherInfo.forecast.take(3).forEach { day ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = day.date.substring(5), // Show mm-dd
+                            style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFCBD5E1))
+                        )
+                        Text(
+                            text = WeatherService.getWeatherDescription(day.conditionCode).substringAfter(" ").substringBefore(" "),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = "${day.minTemp}° / ${day.maxTemp}°",
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No weather data. Tap refresh to load.",
+                        color = Color(0xFF94A3B8),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CalendarWidgetCard() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0x1FFFFFFF), RoundedCornerShape(24.dp))
+            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
+            .padding(20.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            val yearMonth = remember { YearMonth.now() }
+            val monthName = remember { yearMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
+            val startDay = remember { yearMonth.atDay(1).dayOfWeek.value } // 1 = Mon, 7 = Sun
+            val daysInMonth = remember { yearMonth.lengthOfMonth() }
+            val totalCells = remember { ((startDay - 1) + daysInMonth + 6) / 7 * 7 }
+            val today = remember { LocalDate.now().dayOfMonth }
+
+            // Monthly Grid (Left Side)
+            Column(modifier = Modifier.weight(1.2f)) {
+                Text(
+                    text = "$monthName ${yearMonth.year}",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Day of week headers
+                val daysOfWeek = listOf("M", "T", "W", "T", "F", "S", "S")
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    daysOfWeek.forEach { day ->
+                        Text(
+                            text = day,
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Use custom Column and Rows to avoid LazyVerticalGrid nesting crashes in scrollable view
+                val rowsCount = totalCells / 7
+                for (r in 0 until rowsCount) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        for (c in 0 until 7) {
+                            val index = r * 7 + c
+                            val dayNum = index - (startDay - 2)
+                            val isValidDay = dayNum in 1..daysInMonth
+                            val isToday = isValidDay && dayNum == today
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .background(
+                                        color = if (isToday) Color(0xFF38BDF8) else Color.Transparent,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isValidDay) {
+                                    Text(
+                                        text = dayNum.toString(),
+                                        color = if (isToday) Color(0xFF0F172A) else Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+            }
+
+            // Agenda / Event list (Right Side)
+            Column(
+                modifier = Modifier
+                    .weight(0.8f)
+                    .fillMaxHeight()
+                    .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(12.dp))
+                    .background(Color(0x0AFFFFFF), RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = "Today's Agenda",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val mockEvents = listOf(
+                    "08:00 - Syncthing Sync",
+                    "12:00 - Lunch with family",
+                    "19:00 - Slideshow review"
+                )
+
+                mockEvents.forEach { event ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0x1FFFFFFF)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = event,
+                            modifier = Modifier.padding(8.dp),
+                            fontSize = 11.sp,
+                            color = Color(0xFFE2E8F0)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

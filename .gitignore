@@ -1,0 +1,19 @@
+# Gradle build files and directories
+.gradle/
+build/
+app/build/
+
+# Local configuration (machine-specific)
+local.properties
+
+# Android Studio and IntelliJ IDEA files
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# OS files
+.DS_Store
+
+# Log files
+*.log

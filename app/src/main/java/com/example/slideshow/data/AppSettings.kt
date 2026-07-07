@@ -21,5 +21,7 @@ data class AppSettings(
     val sleepStartHour: Int = 22,
     val sleepStartMinute: Int = 0,
     val sleepEndHour: Int = 7,
-    val sleepEndMinute: Int = 0
+    val sleepEndMinute: Int = 0,
+    val isCalendarEnabled: Boolean = true
 )
+

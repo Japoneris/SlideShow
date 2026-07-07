@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
         val sleepStartM = prefs.getInt("sleep_start_m", 0)
         val sleepEndH = prefs.getInt("sleep_end_h", 7)
         val sleepEndM = prefs.getInt("sleep_end_m", 0)
+        val calendarEnabled = prefs.getBoolean("calendar_enabled", true)
 
         val folderUri = uriStr?.let { Uri.parse(it) }
 
@@ -130,7 +131,8 @@ class MainActivity : ComponentActivity() {
             sleepStartHour = sleepStartH,
             sleepStartMinute = sleepStartM,
             sleepEndHour = sleepEndH,
-            sleepEndMinute = sleepEndM
+            sleepEndMinute = sleepEndM,
+            isCalendarEnabled = calendarEnabled
         )
     }
 
@@ -149,6 +151,7 @@ class MainActivity : ComponentActivity() {
             putInt("sleep_start_m", settingsState.sleepStartMinute)
             putInt("sleep_end_h", settingsState.sleepEndHour)
             putInt("sleep_end_m", settingsState.sleepEndMinute)
+            putBoolean("calendar_enabled", settingsState.isCalendarEnabled)
             apply()
         }
     }
