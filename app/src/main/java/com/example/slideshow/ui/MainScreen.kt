@@ -23,7 +23,6 @@ import java.time.LocalTime
 
 enum class Screen {
     FRONTPAGE,
-    SLIDESHOW,
     SETTINGS
 }
 
@@ -83,7 +82,6 @@ fun MainScreen(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = currentScreen != Screen.SLIDESHOW,
         drawerContent = {
             ModalDrawerSheet(
                 drawerContainerColor = Color(0xFF0F172A),
@@ -104,22 +102,6 @@ fun MainScreen(
                     selected = currentScreen == Screen.FRONTPAGE,
                     onClick = {
                         currentScreen = Screen.FRONTPAGE
-                        coroutineScope.launch { drawerState.close() }
-                    },
-                    colors = NavigationDrawerItemDefaults.colors(
-                        selectedContainerColor = Color(0x3338BDF8),
-                        selectedTextColor = Color(0xFF38BDF8),
-                        unselectedTextColor = Color.White,
-                        unselectedContainerColor = Color.Transparent
-                    ),
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                NavigationDrawerItem(
-                    label = { Text("Start Slideshow") },
-                    selected = currentScreen == Screen.SLIDESHOW,
-                    onClick = {
-                        currentScreen = Screen.SLIDESHOW
                         coroutineScope.launch { drawerState.close() }
                     },
                     colors = NavigationDrawerItemDefaults.colors(
@@ -164,24 +146,8 @@ fun MainScreen(
                                 isFetchingWeather = false
                             }
                         },
-                        onStartSlideshow = { currentScreen = Screen.SLIDESHOW },
                         onOpenSettings = { currentScreen = Screen.SETTINGS },
                         onMenuClick = { coroutineScope.launch { drawerState.open() } }
-                    )
-                }
-                Screen.SLIDESHOW -> {
-                    val sortedImages = remember(images, settings.sortOrder) {
-                        when (settings.sortOrder) {
-                            SortOrder.NAME -> images.sortedBy { it.name }
-                            SortOrder.DATE_ADDED -> images.sortedByDescending { it.dateModified }
-                            SortOrder.DATE_IMAGE -> images.sortedByDescending { it.dateModified } // Fallback for prototype
-                            SortOrder.RANDOM -> images.shuffled()
-                        }
-                    }
-                    SlideshowView(
-                        settings = settings,
-                        images = sortedImages,
-                        onExit = { currentScreen = Screen.FRONTPAGE }
                     )
                 }
                 Screen.SETTINGS -> {

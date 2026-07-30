@@ -39,6 +39,12 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Pause
 
 @Composable
 fun FrontpageView(
@@ -47,7 +53,6 @@ fun FrontpageView(
     weatherInfo: WeatherInfo?,
     isFetchingWeather: Boolean,
     onRefreshWeather: () -> Unit,
-    onStartSlideshow: () -> Unit,
     onOpenSettings: () -> Unit,
     onMenuClick: () -> Unit
 ) {
@@ -67,12 +72,34 @@ fun FrontpageView(
         }
     }
 
+    var currentImageIndex by remember { mutableStateOf(0) }
+    var isPlaying by remember { mutableStateOf(true) }
+    var showControls by remember { mutableStateOf(true) }
+
+    LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, images) {
+        if (isPlaying && images.isNotEmpty()) {
+            delay(settings.transitionIntervalSec * 1000L)
+            currentImageIndex = (currentImageIndex + 1) % images.size
+        }
+    }
+
+    LaunchedEffect(showControls) {
+        if (showControls && images.isNotEmpty()) {
+            delay(4000L)
+            showControls = false
+        }
+    }
+
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // Modern dark-themed dashboard background with neon highlights
     Box(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { showControls = !showControls })
+            }
     ) {
         // Gradient base background
         Box(
@@ -88,14 +115,14 @@ fun FrontpageView(
                 )
         )
 
-        // Dimmed collection background image if available
+        // Slideshow background image with auto-advance
         if (images.isNotEmpty()) {
             AsyncImage(
-                model = images.first().uri,
+                model = images[currentImageIndex].uri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                alpha = 0.25f
+                alpha = 0.5f
             )
         }
 
@@ -150,18 +177,6 @@ fun FrontpageView(
 
                 if (isLandscape) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // Start Slideshow Button
-                        Button(
-                            onClick = onStartSlideshow,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)), // Emerald
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(56.dp)
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = Color.White)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Start Slideshow", fontWeight = FontWeight.Bold, color = Color.White)
-                        }
-
                         // Settings Button
                         Button(
                             onClick = onOpenSettings,
@@ -186,17 +201,19 @@ fun FrontpageView(
                     horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     // Weather Card
-                    Box(
-                        modifier = Modifier
-                            .weight(if (settings.isCalendarEnabled) 1.2f else 3f)
-                            .fillMaxHeight()
-                    ) {
-                        WeatherWidgetCard(
-                            settings = settings,
-                            weatherInfo = weatherInfo,
-                            isFetchingWeather = isFetchingWeather,
-                            onRefreshWeather = onRefreshWeather
-                        )
+                    if (settings.isWeatherEnabled) {
+                        Box(
+                            modifier = Modifier
+                                .weight(if (settings.isCalendarEnabled) 1.2f else 3f)
+                                .fillMaxHeight()
+                        ) {
+                            WeatherWidgetCard(
+                                settings = settings,
+                                weatherInfo = weatherInfo,
+                                isFetchingWeather = isFetchingWeather,
+                                onRefreshWeather = onRefreshWeather
+                            )
+                        }
                     }
 
                     // Calendar Card
@@ -217,17 +234,19 @@ fun FrontpageView(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Weather Card (full width, fixed height)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(280.dp)
-                    ) {
-                        WeatherWidgetCard(
-                            settings = settings,
-                            weatherInfo = weatherInfo,
-                            isFetchingWeather = isFetchingWeather,
-                            onRefreshWeather = onRefreshWeather
-                        )
+                    if (settings.isWeatherEnabled) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(280.dp)
+                        ) {
+                            WeatherWidgetCard(
+                                settings = settings,
+                                weatherInfo = weatherInfo,
+                                isFetchingWeather = isFetchingWeather,
+                                onRefreshWeather = onRefreshWeather
+                            )
+                        }
                     }
 
                     // Calendar Card (full width, fixed height)
@@ -255,6 +274,87 @@ fun FrontpageView(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = if (settings.folderUri == null) Color(0xFFFBBF24) else Color(0xFF94A3B8)
                     )
+                )
+            }
+        }
+        // Slideshow Controls Overlay
+        if (showControls && images.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .background(Color(0x80000000))
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val currentImage = images[currentImageIndex]
+                Column {
+                    Text(
+                        text = currentImage.name,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Collection: ${currentImage.collectionName}",
+                        color = Color(0xFFCBD5E1),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 24.dp)
+                    .background(Color(0xB30F172A), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                IconButton(
+                    onClick = {
+                        currentImageIndex = if (currentImageIndex - 1 < 0) images.size - 1 else currentImageIndex - 1
+                    }
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous", tint = Color.White)
+                }
+
+                IconButton(
+                    onClick = { isPlaying = !isPlaying },
+                    modifier = Modifier
+                        .background(Color(0xFF3B82F6), CircleShape)
+                        .size(56.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = "Play/Pause",
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        currentImageIndex = (currentImageIndex + 1) % images.size
+                    }
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next", tint = Color.White)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+                    .background(Color(0x66000000), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "${currentImageIndex + 1} / ${images.size}",
+                    color = Color.White,
+                    fontSize = 14.sp
                 )
             }
         }
