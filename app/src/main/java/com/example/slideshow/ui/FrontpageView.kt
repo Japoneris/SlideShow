@@ -34,9 +34,11 @@ import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
 import kotlinx.coroutines.delay
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.*
@@ -428,8 +430,10 @@ private fun InfoRow(label: String, value: String) {
 
 private fun formatDate(timestamp: Long): String {
     if (timestamp == 0L) return "Unknown"
-    val date = LocalDate.ofEpochDay(timestamp / 86400000)
-    return date.format(DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm"))
+    val localDateTime = Instant.ofEpochMilli(timestamp)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDateTime()
+    return localDateTime.format(DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm"))
 }
 
 private fun formatFileSize(bytes: Long): String {
