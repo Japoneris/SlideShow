@@ -1,39 +1,47 @@
 package com.example.slideshow.ui
 
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import android.content.res.Configuration
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.exifinterface.media.ExifInterface
 import coil.compose.AsyncImage
-import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.AppSettings
+import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -42,12 +50,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.*
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import kotlin.math.abs
 
 @Composable
@@ -91,6 +93,9 @@ fun FrontpageView(
     var isPlaying by remember { mutableStateOf(true) }
     var showControls by remember { mutableStateOf(true) }
     var showMoreInfoDialog by remember { mutableStateOf(false) }
+    var weatherExpanded by remember { mutableStateOf(false) }
+    var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
+    val context = LocalContext.current
 
     LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, images) {
         if (isPlaying && images.isNotEmpty()) {
@@ -100,9 +105,16 @@ fun FrontpageView(
     }
 
     LaunchedEffect(showControls) {
-        if (showControls && images.isNotEmpty()) {
+        isPlaying = !showControls
+        if (showControls) {
             delay(4000L)
             showControls = false
+        }
+    }
+
+    LaunchedEffect(showMoreInfoDialog) {
+        if (showMoreInfoDialog && images.isNotEmpty()) {
+            imageMetadata = loadImageMetadata(context, images[currentImageIndex].uri)
         }
     }
 
@@ -247,6 +259,8 @@ fun FrontpageView(
                                 settings = settings,
                                 weatherInfo = weatherInfo,
                                 isFetchingWeather = isFetchingWeather,
+                                weatherExpanded = weatherExpanded,
+                                onToggleExpanded = { weatherExpanded = !weatherExpanded },
                                 onRefreshWeather = onRefreshWeather
                             )
                         }
@@ -271,12 +285,14 @@ fun FrontpageView(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(280.dp)
+                                .height(if (weatherExpanded) 320.dp else 120.dp)
                         ) {
                             WeatherWidgetCard(
                                 settings = settings,
                                 weatherInfo = weatherInfo,
                                 isFetchingWeather = isFetchingWeather,
+                                weatherExpanded = weatherExpanded,
+                                onToggleExpanded = { weatherExpanded = !weatherExpanded },
                                 onRefreshWeather = onRefreshWeather
                             )
                         }
@@ -350,51 +366,7 @@ fun FrontpageView(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 24.dp)
-                    .background(Color(0xB30F172A), RoundedCornerShape(24.dp))
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                IconButton(onClick = onPrevImage) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous", tint = Color.White)
-                }
 
-                IconButton(
-                    onClick = { isPlaying = !isPlaying },
-                    modifier = Modifier
-                        .background(Color(0xFF3B82F6), CircleShape)
-                        .size(56.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = "Play/Pause",
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-
-                IconButton(onClick = onNextImage) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next", tint = Color.White)
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .background(Color(0x66000000), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "${currentImageIndex + 1} / ${images.size}",
-                    color = Color.White,
-                    fontSize = 14.sp
-                )
-            }
         }
     }
 
@@ -419,6 +391,13 @@ fun FrontpageView(
                     if (currentImage.fileSize > 0) {
                         InfoRow("File Size", formatFileSize(currentImage.fileSize))
                     }
+                    val meta = imageMetadata
+                    if (meta != null) {
+                        InfoRow("Resolution", "${meta.width} × ${meta.height}")
+                        if (meta.iso != null) {
+                            InfoRow("ISO", meta.iso.toString())
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -427,6 +406,45 @@ fun FrontpageView(
                 }
             }
         )
+    }
+}
+
+private data class ImageMetadata(
+    val width: Int,
+    val height: Int,
+    val iso: Int?
+)
+
+private suspend fun loadImageMetadata(context: Context, uri: Uri): ImageMetadata? {
+    return withContext(Dispatchers.IO) {
+        try {
+            var width = 0
+            var height = 0
+            var iso: Int? = null
+
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeStream(stream, null, options)
+                if (options.outWidth > 0 && options.outHeight > 0) {
+                    width = options.outWidth
+                    height = options.outHeight
+                }
+            }
+
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val exif = ExifInterface(stream)
+                val isoVal = exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, -1)
+                if (isoVal != -1) iso = isoVal
+                if (width == 0) {
+                    width = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
+                    height = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
+                }
+            }
+
+            if (width > 0 && height > 0) ImageMetadata(width, height, iso) else null
+        } catch (e: Exception) {
+            null
+        }
     }
 }
 
@@ -468,10 +486,10 @@ fun WeatherWidgetCard(
     settings: AppSettings,
     weatherInfo: WeatherInfo?,
     isFetchingWeather: Boolean,
+    weatherExpanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onRefreshWeather: () -> Unit
 ) {
-    var weatherExpanded by remember { mutableStateOf(false) }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -497,7 +515,7 @@ fun WeatherWidgetCard(
                     )
                 )
                 Row {
-                    IconButton(onClick = { weatherExpanded = !weatherExpanded }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onToggleExpanded, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = if (weatherExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                             contentDescription = if (weatherExpanded) "Collapse" else "Expand",
