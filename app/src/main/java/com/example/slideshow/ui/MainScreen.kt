@@ -20,6 +20,7 @@ import com.example.slideshow.data.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalTime
+import kotlin.random.Random
 
 enum class Screen {
     FRONTPAGE,
@@ -38,11 +39,32 @@ fun MainScreen(
     var isFetchingWeather by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     
-    // Timer states for sleep mode
     var isSleepModeActive by remember { mutableStateOf(false) }
     var tempOverrideSleepMode by remember { mutableStateOf(false) }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+
+    // Random seed for shuffling (new each app start)
+    val randomSeed = remember { Random.nextLong() }
+
+    // Sorted/shuffled images based on sort order
+    val sortedImages = remember(images, settings.sortOrder, randomSeed) {
+        when (settings.sortOrder) {
+            SortOrder.NAME -> images.sortedBy { it.name }
+            SortOrder.DATE_ADDED, SortOrder.DATE_IMAGE -> images.sortedBy { it.dateModified }
+            SortOrder.RANDOM -> images.shuffled(Random(randomSeed))
+        }
+    }
+
+    // Current image index, preserved across screen switches
+    var currentImageIndex by remember { mutableStateOf(0) }
+
+    // Reset index when sorted images change (new folder, sort order change)
+    LaunchedEffect(sortedImages) {
+        if (currentImageIndex >= sortedImages.size) {
+            currentImageIndex = 0
+        }
+    }
 
     fun checkSleepMode() {
         isSleepModeActive = if (tempOverrideSleepMode) {
@@ -80,8 +102,20 @@ fun MainScreen(
         }
     }
 
+    val onPrevImage = {
+        if (sortedImages.isNotEmpty()) {
+            currentImageIndex = if (currentImageIndex - 1 < 0) sortedImages.size - 1 else currentImageIndex - 1
+        }
+    }
+    val onNextImage = {
+        if (sortedImages.isNotEmpty()) {
+            currentImageIndex = (currentImageIndex + 1) % sortedImages.size
+        }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
+        gesturesEnabled = false,
         drawerContent = {
             ModalDrawerSheet(
                 drawerContainerColor = Color(0xFF0F172A),
@@ -136,7 +170,10 @@ fun MainScreen(
                 Screen.FRONTPAGE -> {
                     FrontpageView(
                         settings = settings,
-                        images = images,
+                        images = sortedImages,
+                        currentImageIndex = currentImageIndex,
+                        onPrevImage = onPrevImage,
+                        onNextImage = onNextImage,
                         weatherInfo = weatherInfo,
                         isFetchingWeather = isFetchingWeather,
                         onRefreshWeather = {

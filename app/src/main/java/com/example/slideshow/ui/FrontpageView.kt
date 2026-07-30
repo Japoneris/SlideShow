@@ -42,16 +42,21 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.*
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import kotlin.math.abs
 
 @Composable
 fun FrontpageView(
     settings: AppSettings,
     images: List<ImageItem>,
+    currentImageIndex: Int,
+    onPrevImage: () -> Unit,
+    onNextImage: () -> Unit,
     weatherInfo: WeatherInfo?,
     isFetchingWeather: Boolean,
     onRefreshWeather: () -> Unit,
@@ -83,7 +88,6 @@ fun FrontpageView(
         }
     }
 
-    var currentImageIndex by remember { mutableStateOf(0) }
     var isPlaying by remember { mutableStateOf(true) }
     var showControls by remember { mutableStateOf(true) }
     var showMoreInfoDialog by remember { mutableStateOf(false) }
@@ -91,7 +95,7 @@ fun FrontpageView(
     LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, images) {
         if (isPlaying && images.isNotEmpty()) {
             delay(settings.transitionIntervalSec * 1000L)
-            currentImageIndex = (currentImageIndex + 1) % images.size
+            onNextImage()
         }
     }
 
@@ -108,8 +112,31 @@ fun FrontpageView(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { showControls = !showControls })
+            .pointerInput(images.size) {
+                if (images.isEmpty()) return@pointerInput
+                val slop = viewConfiguration.touchSlop.toFloat()
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    var dragDistance = 0f
+                    var wasDrag = false
+                    do {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.pressed) {
+                            dragDistance += change.position.x - change.previousPosition.x
+                            if (abs(dragDistance) > slop && !wasDrag) {
+                                wasDrag = true
+                                change.consume()
+                            }
+                        }
+                    } while (event.changes.any { it.id == down.id && it.pressed })
+
+                    if (wasDrag) {
+                        if (dragDistance < 0f) onNextImage() else onPrevImage()
+                    } else {
+                        showControls = !showControls
+                    }
+                }
             }
     ) {
         Box(
@@ -332,11 +359,7 @@ fun FrontpageView(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                IconButton(
-                    onClick = {
-                        currentImageIndex = if (currentImageIndex - 1 < 0) images.size - 1 else currentImageIndex - 1
-                    }
-                ) {
+                IconButton(onClick = onPrevImage) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous", tint = Color.White)
                 }
 
@@ -354,11 +377,7 @@ fun FrontpageView(
                     )
                 }
 
-                IconButton(
-                    onClick = {
-                        currentImageIndex = (currentImageIndex + 1) % images.size
-                    }
-                ) {
+                IconButton(onClick = onNextImage) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next", tint = Color.White)
                 }
             }
@@ -460,7 +479,11 @@ fun WeatherWidgetCard(
             .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
             .padding(20.dp)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
