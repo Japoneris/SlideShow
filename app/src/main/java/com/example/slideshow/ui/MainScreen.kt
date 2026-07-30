@@ -95,7 +95,7 @@ fun MainScreen(
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF38BDF8)
                 )
-                Divider(color = Color(0x33FFFFFF))
+                HorizontalDivider(color = Color(0x33FFFFFF))
                 Spacer(modifier = Modifier.height(16.dp))
                 NavigationDrawerItem(
                     label = { Text("Dashboard") },

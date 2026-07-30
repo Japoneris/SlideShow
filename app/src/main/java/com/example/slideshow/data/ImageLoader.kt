@@ -10,7 +10,8 @@ data class ImageItem(
     val uri: Uri,
     val name: String,
     val collectionName: String,
-    val dateModified: Long
+    val dateModified: Long,
+    val fileSize: Long = 0
 )
 
 object ImageLoader {
@@ -41,7 +42,8 @@ object ImageLoader {
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            DocumentsContract.Document.COLUMN_SIZE
         )
 
         try {
@@ -60,9 +62,10 @@ object ImageLoader {
                     val displayName = cursor.getString(nameCol) ?: "Unnamed"
                     val mimeType = cursor.getString(mimeCol) ?: ""
                     val dateModified = cursor.getLong(modCol)
+                    val sizeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+                    val fileSize = if (sizeCol != -1) cursor.getLong(sizeCol) else 0L
 
                     if (DocumentsContract.Document.MIME_TYPE_DIR == mimeType) {
-                        // Subdirectory represents a collection
                         scanFolder(contentResolver, treeUri, docId, displayName, outList)
                     } else if (mimeType.startsWith("image/") || 
                                displayName.endsWith(".jpg", ignoreCase = true) || 
@@ -75,7 +78,8 @@ object ImageLoader {
                                 uri = fileUri,
                                 name = displayName,
                                 collectionName = collectionName,
-                                dateModified = dateModified
+                                dateModified = dateModified,
+                                fileSize = fileSize
                             )
                         )
                     }

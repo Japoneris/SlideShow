@@ -1,0 +1,2 @@
+- Impossible to open the app: it is closing directly at startup time.
+- We need to increment version number to know when installing that we are upgrading the version

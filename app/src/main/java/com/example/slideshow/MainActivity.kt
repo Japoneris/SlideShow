@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         loadSettings()
 
         // Scan images on launch if a folder is already configured
@@ -110,7 +112,11 @@ class MainActivity : ComponentActivity() {
         val sleepEndH = prefs.getInt("sleep_end_h", 7)
         val sleepEndM = prefs.getInt("sleep_end_m", 0)
         val calendarEnabled = prefs.getBoolean("calendar_enabled", true)
-
+        val weatherEnabled = prefs.getBoolean("weather_enabled", true)
+        val timeEnabled = prefs.getBoolean("time_enabled", true)
+        val showSeconds = prefs.getBoolean("show_seconds", false)
+        val dateEnabled = prefs.getBoolean("date_enabled", true)
+        val dateFormat = prefs.getString("date_format", "EEEE, d MMMM yyyy") ?: "EEEE, d MMMM yyyy"
         val folderUri = uriStr?.let { Uri.parse(it) }
 
         val parsedSortOrder = try {
@@ -132,7 +138,12 @@ class MainActivity : ComponentActivity() {
             sleepStartMinute = sleepStartM,
             sleepEndHour = sleepEndH,
             sleepEndMinute = sleepEndM,
-            isCalendarEnabled = calendarEnabled
+            isCalendarEnabled = calendarEnabled,
+            isWeatherEnabled = weatherEnabled,
+            isTimeEnabled = timeEnabled,
+            showSeconds = showSeconds,
+            isDateEnabled = dateEnabled,
+            dateFormat = dateFormat,
         )
     }
 
@@ -152,6 +163,11 @@ class MainActivity : ComponentActivity() {
             putInt("sleep_end_h", settingsState.sleepEndHour)
             putInt("sleep_end_m", settingsState.sleepEndMinute)
             putBoolean("calendar_enabled", settingsState.isCalendarEnabled)
+            putBoolean("weather_enabled", settingsState.isWeatherEnabled)
+            putBoolean("time_enabled", settingsState.isTimeEnabled)
+            putBoolean("show_seconds", settingsState.showSeconds)
+            putBoolean("date_enabled", settingsState.isDateEnabled)
+            putString("date_format", settingsState.dateFormat)
             apply()
         }
     }

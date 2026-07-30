@@ -1,6 +1,3 @@
-# app_v1.apk
-
-
 # app_v2.apk — Resolved in app_v3
 
 - Sur l'écran d'accueil, on a une photo en arriere plan et le widget meteo par dessus. 

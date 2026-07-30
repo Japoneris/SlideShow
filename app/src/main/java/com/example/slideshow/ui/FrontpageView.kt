@@ -2,16 +2,17 @@ package com.example.slideshow.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,7 +45,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Pause
 
 @Composable
 fun FrontpageView(
@@ -56,25 +56,35 @@ fun FrontpageView(
     onOpenSettings: () -> Unit,
     onMenuClick: () -> Unit
 ) {
-    // Live clock and date
     var timeText by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
-    
-    LaunchedEffect(Unit) {
-        val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
-        val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())
+
+    LaunchedEffect(settings.isTimeEnabled, settings.showSeconds, settings.isDateEnabled, settings.dateFormat) {
         while (true) {
             val now = LocalTime.now()
             val today = LocalDate.now()
-            timeText = now.format(timeFormatter)
-            dateText = today.format(dateFormatter)
-            delay(1000)
+
+            if (settings.isTimeEnabled) {
+                val timePattern = if (settings.showSeconds) "HH:mm:ss" else "HH:mm"
+                timeText = now.format(DateTimeFormatter.ofPattern(timePattern))
+            } else {
+                timeText = ""
+            }
+
+            if (settings.isDateEnabled) {
+                dateText = today.format(DateTimeFormatter.ofPattern(settings.dateFormat, Locale.getDefault()))
+            } else {
+                dateText = ""
+            }
+
+            delay(if (settings.showSeconds) 1000 else 30000)
         }
     }
 
     var currentImageIndex by remember { mutableStateOf(0) }
     var isPlaying by remember { mutableStateOf(true) }
     var showControls by remember { mutableStateOf(true) }
+    var showMoreInfoDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, images) {
         if (isPlaying && images.isNotEmpty()) {
@@ -93,7 +103,6 @@ fun FrontpageView(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    // Modern dark-themed dashboard background with neon highlights
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -101,28 +110,26 @@ fun FrontpageView(
                 detectTapGestures(onTap = { showControls = !showControls })
             }
     ) {
-        // Gradient base background
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF0F172A), // Slate 900
-                            Color(0xFF1E1B4B)  // Indigo 950
+                            Color(0xFF0F172A),
+                            Color(0xFF1E1B4B)
                         )
                     )
                 )
         )
 
-        // Slideshow background image with auto-advance
         if (images.isNotEmpty()) {
             AsyncImage(
                 model = images[currentImageIndex].uri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                alpha = 0.5f
+                alpha = 1.0f
             )
         }
 
@@ -132,7 +139,6 @@ fun FrontpageView(
                 .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Section: Time, Date & Hamburger/Quick Buttons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -156,31 +162,34 @@ fun FrontpageView(
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text(
-                            text = timeText,
-                            style = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = if (isLandscape) 56.sp else 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF38BDF8) // Sky blue neon
+                        if (settings.isTimeEnabled) {
+                            Text(
+                                text = timeText,
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontSize = if (isLandscape) 56.sp else 36.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF38BDF8)
+                                )
                             )
-                        )
-                        Text(
-                            text = dateText,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                color = Color(0xFF94A3B8),
-                                fontWeight = FontWeight.Medium,
-                                fontSize = if (isLandscape) 18.sp else 13.sp
+                        }
+                        if (settings.isDateEnabled) {
+                            Text(
+                                text = dateText,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    color = Color(0xFF94A3B8),
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = if (isLandscape) 18.sp else 13.sp
+                                )
                             )
-                        )
+                        }
                     }
                 }
 
                 if (isLandscape) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // Settings Button
                         Button(
                             onClick = onOpenSettings,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF475569)), // Slate 600
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF475569)),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.height(56.dp)
                         ) {
@@ -190,7 +199,6 @@ fun FrontpageView(
                 }
             }
 
-            // Middle Section: Responsive layout with Weather and Calendar
             val middleSectionModifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -200,7 +208,6 @@ fun FrontpageView(
                     modifier = middleSectionModifier,
                     horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    // Weather Card
                     if (settings.isWeatherEnabled) {
                         Box(
                             modifier = Modifier
@@ -216,7 +223,6 @@ fun FrontpageView(
                         }
                     }
 
-                    // Calendar Card
                     if (settings.isCalendarEnabled) {
                         Box(
                             modifier = Modifier
@@ -228,12 +234,10 @@ fun FrontpageView(
                     }
                 }
             } else {
-                // Portrait layout: vertical stack
                 Column(
                     modifier = middleSectionModifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Weather Card (full width, fixed height)
                     if (settings.isWeatherEnabled) {
                         Box(
                             modifier = Modifier
@@ -249,7 +253,6 @@ fun FrontpageView(
                         }
                     }
 
-                    // Calendar Card (full width, fixed height)
                     if (settings.isCalendarEnabled) {
                         Box(
                             modifier = Modifier
@@ -262,23 +265,26 @@ fun FrontpageView(
                 }
             }
 
-            // Bottom Section: Status & Footer info
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                contentAlignment = Alignment.BottomCenter
-            ) {
-                Text(
-                    text = if (settings.folderUri == null) "⚠️ Select a source folder in settings to load images" else "📂 Active Collection: ${settings.folderPathText}",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = if (settings.folderUri == null) Color(0xFFFBBF24) else Color(0xFF94A3B8)
+            if (settings.folderUri == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Text(
+                        text = "⚠️ Select a source folder in settings to load images",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = Color(0xFFFBBF24)
+                        )
                     )
-                )
+                }
             }
         }
-        // Slideshow Controls Overlay
+
         if (showControls && images.isNotEmpty()) {
+            val currentImage = images[currentImageIndex]
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -288,8 +294,7 @@ fun FrontpageView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val currentImage = images[currentImageIndex]
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = currentImage.name,
                         color = Color.White,
@@ -297,9 +302,21 @@ fun FrontpageView(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Collection: ${currentImage.collectionName}",
+                        text = "Active Collection: ${settings.folderPathText}",
                         color = Color(0xFFCBD5E1),
                         fontSize = 12.sp
+                    )
+                    Text(
+                        text = "Modified: ${formatDate(currentImage.dateModified)}",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 11.sp
+                    )
+                }
+                IconButton(onClick = { showMoreInfoDialog = true }) {
+                    Icon(
+                        Icons.Filled.Info,
+                        contentDescription = "More Info",
+                        tint = Color.White
                     )
                 }
             }
@@ -359,6 +376,68 @@ fun FrontpageView(
             }
         }
     }
+
+    if (showMoreInfoDialog && images.isNotEmpty()) {
+        val currentImage = images[currentImageIndex]
+        AlertDialog(
+            onDismissRequest = { showMoreInfoDialog = false },
+            containerColor = Color(0xFF1E293B),
+            titleContentColor = Color.White,
+            textContentColor = Color(0xFFE2E8F0),
+            title = {
+                Text(
+                    text = currentImage.name,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    InfoRow("Collection", currentImage.collectionName)
+                    InfoRow("Active Collection", settings.folderPathText)
+                    InfoRow("Date Modified", formatDate(currentImage.dateModified))
+                    if (currentImage.fileSize > 0) {
+                        InfoRow("File Size", formatFileSize(currentImage.fileSize))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMoreInfoDialog = false }) {
+                    Text("Close", color = Color(0xFF38BDF8))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row {
+        Text(
+            text = "$label: ",
+            color = Color(0xFF94A3B8),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = value,
+            color = Color.White,
+            fontSize = 13.sp
+        )
+    }
+}
+
+private fun formatDate(timestamp: Long): String {
+    if (timestamp == 0L) return "Unknown"
+    val date = LocalDate.ofEpochDay(timestamp / 86400000)
+    return date.format(DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm"))
+}
+
+private fun formatFileSize(bytes: Long): String {
+    return when {
+        bytes < 1024 -> "$bytes B"
+        bytes < 1024 * 1024 -> "${bytes / 1024} KB"
+        else -> "${"%.1f".format(bytes.toDouble() / (1024 * 1024))} MB"
+    }
 }
 
 @Composable
@@ -368,10 +447,12 @@ fun WeatherWidgetCard(
     isFetchingWeather: Boolean,
     onRefreshWeather: () -> Unit
 ) {
+    var weatherExpanded by remember { mutableStateOf(false) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x1FFFFFFF), RoundedCornerShape(24.dp))
+            .background(Color(0xCC0F172A), RoundedCornerShape(24.dp))
             .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
             .padding(20.dp)
     ) {
@@ -382,17 +463,26 @@ fun WeatherWidgetCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Weather: ${settings.weatherCity}",
+                    text = "Weather",
                     style = MaterialTheme.typography.titleLarge.copy(
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                 )
-                IconButton(onClick = onRefreshWeather, modifier = Modifier.size(36.dp)) {
-                    if (isFetchingWeather) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                    } else {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White)
+                Row {
+                    IconButton(onClick = { weatherExpanded = !weatherExpanded }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = if (weatherExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = if (weatherExpanded) "Collapse" else "Expand",
+                            tint = Color.White
+                        )
+                    }
+                    IconButton(onClick = onRefreshWeather, modifier = Modifier.size(36.dp)) {
+                        if (isFetchingWeather) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                        } else {
+                            Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White)
+                        }
                     }
                 }
             }
@@ -411,47 +501,56 @@ fun WeatherWidgetCard(
                             fontWeight = FontWeight.Bold
                         )
                     )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        text = WeatherService.getWeatherDescription(weatherInfo.currentConditionCode),
-                        style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFE2E8F0)),
-                        fontSize = 18.sp
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = WeatherService.getWeatherDescription(weatherInfo.currentConditionCode),
+                            style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFE2E8F0)),
+                            fontSize = 18.sp
+                        )
+                        Text(
+                            text = settings.weatherCity,
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "3-Day Forecast",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = Color(0xFF94A3B8),
-                        fontWeight = FontWeight.Bold
+                if (weatherExpanded) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "3-Day Forecast",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = Color(0xFF94A3B8),
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                weatherInfo.forecast.take(3).forEach { day ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = day.date.substring(5), // Show mm-dd
-                            style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFCBD5E1))
-                        )
-                        Text(
-                            text = WeatherService.getWeatherDescription(day.conditionCode).substringAfter(" ").substringBefore(" "),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Text(
-                            text = "${day.minTemp}° / ${day.maxTemp}°",
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold
+                    weatherInfo.forecast.take(3).forEach { day ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = day.date.substring(5),
+                                style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFCBD5E1))
                             )
-                        )
+                            Text(
+                                text = WeatherService.getWeatherDescription(day.conditionCode).substringAfter(" ").substringBefore(" "),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                text = "${day.minTemp}° / ${day.maxTemp}°",
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                        }
                     }
                 }
             } else {
@@ -475,7 +574,7 @@ fun CalendarWidgetCard() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x1FFFFFFF), RoundedCornerShape(24.dp))
+            .background(Color(0xCC0F172A), RoundedCornerShape(24.dp))
             .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
             .padding(20.dp)
     ) {
@@ -485,12 +584,11 @@ fun CalendarWidgetCard() {
         ) {
             val yearMonth = remember { YearMonth.now() }
             val monthName = remember { yearMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
-            val startDay = remember { yearMonth.atDay(1).dayOfWeek.value } // 1 = Mon, 7 = Sun
+            val startDay = remember { yearMonth.atDay(1).dayOfWeek.value }
             val daysInMonth = remember { yearMonth.lengthOfMonth() }
             val totalCells = remember { ((startDay - 1) + daysInMonth + 6) / 7 * 7 }
             val today = remember { LocalDate.now().dayOfMonth }
 
-            // Monthly Grid (Left Side)
             Column(modifier = Modifier.weight(1.2f)) {
                 Text(
                     text = "$monthName ${yearMonth.year}",
@@ -502,7 +600,6 @@ fun CalendarWidgetCard() {
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Day of week headers
                 val daysOfWeek = listOf("M", "T", "W", "T", "F", "S", "S")
                 Row(modifier = Modifier.fillMaxWidth()) {
                     daysOfWeek.forEach { day ->
@@ -519,7 +616,6 @@ fun CalendarWidgetCard() {
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Use custom Column and Rows to avoid LazyVerticalGrid nesting crashes in scrollable view
                 val rowsCount = totalCells / 7
                 for (r in 0 until rowsCount) {
                     Row(
@@ -557,13 +653,12 @@ fun CalendarWidgetCard() {
                 }
             }
 
-            // Agenda / Event list (Right Side)
             Column(
                 modifier = Modifier
                     .weight(0.8f)
                     .fillMaxHeight()
-                    .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(12.dp))
-                    .background(Color(0x0AFFFFFF), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+                    .background(Color(0x220F172A), RoundedCornerShape(12.dp))
                     .padding(12.dp)
             ) {
                 Text(
@@ -602,4 +697,3 @@ fun CalendarWidgetCard() {
         }
     }
 }
-

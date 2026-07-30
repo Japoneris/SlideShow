@@ -14,7 +14,7 @@ data class AppSettings(
     val folderPathText: String = "No folder selected",
     val transitionIntervalSec: Int = 15,
     val sortOrder: SortOrder = SortOrder.RANDOM,
-    val weatherLat: Double = 48.8566, // Default: Paris
+    val weatherLat: Double = 48.8566,
     val weatherLon: Double = 2.3522,
     val weatherCity: String = "Paris",
     val isSleepScheduleEnabled: Boolean = false,
@@ -22,6 +22,11 @@ data class AppSettings(
     val sleepStartMinute: Int = 0,
     val sleepEndHour: Int = 7,
     val sleepEndMinute: Int = 0,
-    val isCalendarEnabled: Boolean = true
+    val isCalendarEnabled: Boolean = true,
+    val isWeatherEnabled: Boolean = true,
+    val isTimeEnabled: Boolean = true,
+    val showSeconds: Boolean = false,
+    val isDateEnabled: Boolean = true,
+    val dateFormat: String = "EEEE, d MMMM yyyy",
 )
 

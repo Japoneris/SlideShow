@@ -7,7 +7,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
@@ -64,7 +64,7 @@ fun SettingsView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -188,37 +188,169 @@ fun SettingsView(
                         }
                     }
                 }
+
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Card: Datetime Configuration
+            SettingsSection(title = "Datetime Configuration") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Show Time", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Display current time on the dashboard", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = settings.isTimeEnabled,
+                            onCheckedChange = { onSettingsChanged(settings.copy(isTimeEnabled = it)) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF10B981)
+                            )
+                        )
+                    }
+
+                    if (settings.isTimeEnabled) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Show Seconds", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Display seconds in the clock", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                            }
+                            Switch(
+                                checked = settings.showSeconds,
+                                onCheckedChange = { onSettingsChanged(settings.copy(showSeconds = it)) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = Color(0xFF10B981)
+                                )
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Show Date", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Display current date on the dashboard", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = settings.isDateEnabled,
+                            onCheckedChange = { onSettingsChanged(settings.copy(isDateEnabled = it)) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF10B981)
+                            )
+                        )
+                    }
+
+                    if (settings.isDateEnabled) {
+                        Text("Date Format", color = Color(0xFF94A3B8), fontSize = 14.sp)
+                        Column {
+                            listOf(
+                                "EEEE, d MMMM yyyy" to "Full (Monday, 1 January 2026)",
+                                "EEE, d MMM yyyy" to "Abbreviated (Mon, 1 Jan 2026)",
+                                "dd/MM/yyyy" to "DD/MM/YYYY",
+                                "MM/dd/yyyy" to "MM/DD/YYYY",
+                                "yyyy-MM-dd" to "YYYY-MM-DD"
+                            ).forEach { (pattern, label) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = settings.dateFormat == pattern,
+                                        onClick = { onSettingsChanged(settings.copy(dateFormat = pattern)) },
+                                        colors = RadioButtonDefaults.colors(
+                                            selectedColor = Color(0xFF38BDF8),
+                                            unselectedColor = Color(0xFF475569)
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text(label, color = Color.White, fontSize = 14.sp)
+                                        Text(pattern, color = Color(0xFF94A3B8), fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // Card: Widgets Configuration
             SettingsSection(title = "Widgets Configuration") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Enable Calendar Widget",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Display monthly calendar grid on screens",
-                            color = Color(0xFF94A3B8),
-                            fontSize = 12.sp
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Enable Calendar Widget",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Display monthly calendar grid on screens",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = settings.isCalendarEnabled,
+                            onCheckedChange = { onSettingsChanged(settings.copy(isCalendarEnabled = it)) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF10B981)
+                            )
                         )
                     }
-                    Switch(
-                        checked = settings.isCalendarEnabled,
-                        onCheckedChange = { onSettingsChanged(settings.copy(isCalendarEnabled = it)) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Color(0xFF10B981)
+
+                    HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Enable Weather Widget",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Display weather forecast on main screen",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = settings.isWeatherEnabled,
+                            onCheckedChange = { onSettingsChanged(settings.copy(isWeatherEnabled = it)) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF10B981)
+                            )
                         )
-                    )
+                    }
                 }
             }
 
