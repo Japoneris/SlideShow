@@ -107,7 +107,7 @@ fun FrontpageView(
     LaunchedEffect(showControls) {
         isPlaying = !showControls
         if (showControls) {
-            delay(4000L)
+            delay(10000L)
             showControls = false
         }
     }
@@ -244,29 +244,29 @@ fun FrontpageView(
                 .weight(1f)
                 .fillMaxWidth()
 
-            if (isLandscape) {
-                Row(
-                    modifier = middleSectionModifier,
-                    horizontalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    if (settings.isWeatherEnabled) {
-                        Box(
-                            modifier = Modifier
-                                .weight(if (settings.isCalendarEnabled) 1.2f else 3f)
-                                .fillMaxHeight()
-                        ) {
-                            WeatherWidgetCard(
-                                settings = settings,
-                                weatherInfo = weatherInfo,
-                                isFetchingWeather = isFetchingWeather,
-                                weatherExpanded = weatherExpanded,
-                                onToggleExpanded = { weatherExpanded = !weatherExpanded },
-                                onRefreshWeather = onRefreshWeather
-                            )
+            if (isLandscape && !showControls) {
+                if (settings.isCalendarEnabled) {
+                    Row(
+                        modifier = middleSectionModifier,
+                        horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        if (settings.isWeatherEnabled) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .fillMaxHeight()
+                            ) {
+                                WeatherWidgetCard(
+                                    settings = settings,
+                                    weatherInfo = weatherInfo,
+                                    isFetchingWeather = isFetchingWeather,
+                                    weatherExpanded = weatherExpanded,
+                                    onToggleExpanded = { weatherExpanded = !weatherExpanded },
+                                    onRefreshWeather = onRefreshWeather
+                                )
+                            }
                         }
-                    }
 
-                    if (settings.isCalendarEnabled) {
                         Box(
                             modifier = Modifier
                                 .weight(1.8f)
@@ -275,17 +275,15 @@ fun FrontpageView(
                             CalendarWidgetCard()
                         }
                     }
-                }
-            } else {
-                Column(
-                    modifier = middleSectionModifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    if (settings.isWeatherEnabled) {
+                } else if (settings.isWeatherEnabled) {
+                    Box(
+                        modifier = middleSectionModifier,
+                        contentAlignment = Alignment.Center
+                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(if (weatherExpanded) 320.dp else 120.dp)
+                                .widthIn(max = 400.dp)
+                                .fillMaxHeight()
                         ) {
                             WeatherWidgetCard(
                                 settings = settings,
@@ -297,14 +295,38 @@ fun FrontpageView(
                             )
                         }
                     }
+                }
+            } else {
+                if (!showControls) {
+                    Column(
+                        modifier = middleSectionModifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        if (settings.isWeatherEnabled) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (weatherExpanded) 260.dp else 140.dp)
+                            ) {
+                                WeatherWidgetCard(
+                                    settings = settings,
+                                    weatherInfo = weatherInfo,
+                                    isFetchingWeather = isFetchingWeather,
+                                    weatherExpanded = weatherExpanded,
+                                    onToggleExpanded = { weatherExpanded = !weatherExpanded },
+                                    onRefreshWeather = onRefreshWeather
+                                )
+                            }
+                        }
 
-                    if (settings.isCalendarEnabled) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(380.dp)
-                        ) {
-                            CalendarWidgetCard()
+                        if (settings.isCalendarEnabled) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(380.dp)
+                            ) {
+                                CalendarWidgetCard()
+                            }
                         }
                     }
                 }
@@ -334,7 +356,7 @@ fun FrontpageView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .background(Color(0x80000000))
+                    .background(Color(0xCC000000))
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -397,6 +419,9 @@ fun FrontpageView(
                         if (meta.iso != null) {
                             InfoRow("ISO", meta.iso.toString())
                         }
+                        if (meta.lat != null && meta.lon != null) {
+                            InfoRow("GPS", "${"%.6f".format(meta.lat)}, ${"%.6f".format(meta.lon)}")
+                        }
                     }
                 }
             },
@@ -412,7 +437,9 @@ fun FrontpageView(
 private data class ImageMetadata(
     val width: Int,
     val height: Int,
-    val iso: Int?
+    val iso: Int?,
+    val lat: Double?,
+    val lon: Double?
 )
 
 private suspend fun loadImageMetadata(context: Context, uri: Uri): ImageMetadata? {
@@ -431,6 +458,9 @@ private suspend fun loadImageMetadata(context: Context, uri: Uri): ImageMetadata
                 }
             }
 
+            var lat: Double? = null
+            var lon: Double? = null
+
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 val exif = ExifInterface(stream)
                 val isoVal = exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, -1)
@@ -439,9 +469,11 @@ private suspend fun loadImageMetadata(context: Context, uri: Uri): ImageMetadata
                     width = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
                     height = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
                 }
+                lat = parseGpsRational(exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE), exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF))
+                lon = parseGpsRational(exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE), exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF))
             }
 
-            if (width > 0 && height > 0) ImageMetadata(width, height, iso) else null
+            if (width > 0 && height > 0) ImageMetadata(width, height, iso, lat, lon) else null
         } catch (e: Exception) {
             null
         }
@@ -463,6 +495,26 @@ private fun InfoRow(label: String, value: String) {
             fontSize = 13.sp
         )
     }
+}
+
+private fun parseGpsRational(rational: String?, ref: String?): Double? {
+    if (rational == null) return null
+    val parts = rational.split(",")
+    if (parts.size != 3) return null
+    val degrees = parts[0].trim().split("/")
+    val minutes = parts[1].trim().split("/")
+    val seconds = parts[2].trim().split("/")
+    if (degrees.size != 2 || minutes.size != 2 || seconds.size != 2) return null
+    val d = degrees[0].toDoubleOrNull() ?: return null
+    val dDen = degrees[1].toDoubleOrNull() ?: return null
+    val m = minutes[0].toDoubleOrNull() ?: return null
+    val mDen = minutes[1].toDoubleOrNull() ?: return null
+    val s = seconds[0].toDoubleOrNull() ?: return null
+    val sDen = seconds[1].toDoubleOrNull() ?: return null
+    if (dDen == 0.0 || mDen == 0.0 || sDen == 0.0) return null
+    var result = d / dDen + m / mDen / 60.0 + s / sDen / 3600.0
+    if (ref == "S" || ref == "W") result = -result
+    return result
 }
 
 private fun formatDate(timestamp: Long): String {
@@ -508,7 +560,7 @@ fun WeatherWidgetCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Weather",
+                    text = "${settings.weatherCity} Weather",
                     style = MaterialTheme.typography.titleLarge.copy(
                         color = Color.White,
                         fontWeight = FontWeight.Bold
@@ -553,11 +605,7 @@ fun WeatherWidgetCard(
                             style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFFE2E8F0)),
                             fontSize = 18.sp
                         )
-                        Text(
-                            text = settings.weatherCity,
-                            color = Color(0xFF94A3B8),
-                            fontSize = 12.sp
-                        )
+
                     }
                 }
 
