@@ -17,6 +17,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -25,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -40,6 +42,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -115,6 +118,7 @@ fun FrontpageView(
     var weatherExpanded by remember { mutableStateOf(false) }
     var showWeatherWidget by remember { mutableStateOf(false) }
     var showCalendarWidget by remember { mutableStateOf(false) }
+    var selectedCalendarEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
     val context = LocalContext.current
 
@@ -142,6 +146,16 @@ fun FrontpageView(
 
     BackHandler(enabled = showInfoPanel) {
         showInfoPanel = false
+    }
+
+    // Closing the calendar widget (toggle or tap on the empty screen) also closes
+    // any open event details panel
+    LaunchedEffect(showCalendarWidget) {
+        if (!showCalendarWidget) selectedCalendarEvent = null
+    }
+
+    BackHandler(enabled = selectedCalendarEvent != null) {
+        selectedCalendarEvent = null
     }
 
     val configuration = LocalConfiguration.current
@@ -177,6 +191,7 @@ fun FrontpageView(
                         // Tap on the empty screen hides any open widgets for a clean photo view
                         showWeatherWidget = false
                         showCalendarWidget = false
+                        selectedCalendarEvent = null
                     }
                 }
             }
@@ -221,6 +236,7 @@ fun FrontpageView(
             showCalendarWidget = showCalendarWidget,
             onToggleWeatherWidget = { showWeatherWidget = !showWeatherWidget },
             onToggleCalendarWidget = { showCalendarWidget = !showCalendarWidget },
+            onCalendarEventClick = { selectedCalendarEvent = it },
             onMenuClick = onMenuClick,
             onShowInfo = { showInfoPanel = true }
         )
@@ -236,6 +252,15 @@ fun FrontpageView(
             metadata = imageMetadata,
             isLandscape = isLandscape,
             onClose = { showInfoPanel = false }
+        )
+    }
+
+    // Calendar event details overlay (portrait: bottom panel, landscape: left panel)
+    selectedCalendarEvent?.let { event ->
+        EventDetailsOverlay(
+            event = event,
+            isLandscape = isLandscape,
+            onClose = { selectedCalendarEvent = null }
         )
     }
 }
@@ -255,6 +280,7 @@ private fun DashboardOverlay(
     showCalendarWidget: Boolean,
     onToggleWeatherWidget: () -> Unit,
     onToggleCalendarWidget: () -> Unit,
+    onCalendarEventClick: (CalendarEvent) -> Unit,
     onMenuClick: () -> Unit,
     onShowInfo: () -> Unit
 ) {
@@ -369,10 +395,11 @@ private fun DashboardOverlay(
 
             if (isLandscape) {
                 if (showWeatherWidget || showCalendarWidget) {
-                    // Landscape: fixed portrait-like sizes, centered horizontally
+                    // Landscape: fixed portrait-like sizes, aligned to the left edge so
+                    // the widgets do not block the center of the photo view
                     Row(
                         modifier = middleSectionModifier,
-                        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.Start),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (showWeatherWidget) {
@@ -397,10 +424,10 @@ private fun DashboardOverlay(
                             Box(
                                 modifier = Modifier
                                     .width(380.dp)
-                                    .height(380.dp)
+                                    .height(460.dp)
                                     .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
                             ) {
-                                CalendarWidgetCard()
+                                CalendarWidgetCard(onEventClick = onCalendarEventClick)
                             }
                         }
                     }
@@ -434,10 +461,10 @@ private fun DashboardOverlay(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(380.dp)
+                                    .height(460.dp)
                                     .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
                             ) {
-                                CalendarWidgetCard()
+                                CalendarWidgetCard(onEventClick = onCalendarEventClick)
                             }
                         }
                     }
@@ -967,11 +994,22 @@ private enum class CalendarViewMode(val label: String) {
 }
 
 @Composable
-fun CalendarWidgetCard() {
+fun CalendarWidgetCard(onEventClick: (CalendarEvent) -> Unit) {
     var viewMode by rememberSaveable { mutableStateOf(CalendarViewMode.MONTH) }
     var anchorEpochDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+    // When the day view was opened by tapping a day in the month/week view, remember
+    // which view to return to (the back arrow navigates back to it)
+    var dayViewReturnMode by rememberSaveable { mutableStateOf(CalendarViewMode.MONTH) }
+    var isDrillDownDay by rememberSaveable { mutableStateOf(false) }
     val anchorDate = LocalDate.ofEpochDay(anchorEpochDay)
     val context = LocalContext.current
+
+    fun drillDownToDay(day: LocalDate, fromMode: CalendarViewMode) {
+        anchorEpochDay = day.toEpochDay()
+        dayViewReturnMode = fromMode
+        isDrillDownDay = true
+        viewMode = CalendarViewMode.DAY
+    }
 
     var hasCalendarPermission by remember { mutableStateOf(CalendarService.hasReadPermission(context)) }
     var events by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
@@ -1000,16 +1038,36 @@ fun CalendarWidgetCard() {
             .padding(20.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // View mode selector: day / week / month
+            // View mode selector: day / week / month; a back arrow is shown while the
+            // day view was opened by tapping a day in the month/week view
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                if (viewMode == CalendarViewMode.DAY && isDrillDownDay) {
+                    IconButton(
+                        onClick = {
+                            viewMode = dayViewReturnMode
+                            isDrillDownDay = false
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to ${dayViewReturnMode.label.lowercase()} view",
+                            tint = Color.White
+                        )
+                    }
+                }
                 CalendarViewMode.values().forEach { mode ->
                     val isSelected = viewMode == mode
                     FilterChip(
                         selected = isSelected,
-                        onClick = { viewMode = mode },
+                        onClick = {
+                            viewMode = mode
+                            isDrillDownDay = false
+                        },
                         label = {
                             Text(
                                 text = mode.label,
@@ -1071,9 +1129,19 @@ fun CalendarWidgetCard() {
                 )
             } else {
                 when (viewMode) {
-                    CalendarViewMode.DAY -> CalendarDayContent(anchorDate, events)
-                    CalendarViewMode.WEEK -> CalendarWeekContent(anchorDate, events)
-                    CalendarViewMode.MONTH -> CalendarMonthContent(anchorDate, events)
+                    // Filter to the anchor date so the day view is correct even while
+                    // the day-range query is still in flight
+                    CalendarViewMode.DAY -> CalendarDayContent(
+                        date = anchorDate,
+                        events = events.filter { eventDate(it) == anchorDate },
+                        onEventClick = onEventClick
+                    )
+                    CalendarViewMode.WEEK -> CalendarWeekContent(anchorDate, events) { day ->
+                        drillDownToDay(day, CalendarViewMode.WEEK)
+                    }
+                    CalendarViewMode.MONTH -> CalendarMonthContent(anchorDate, events) { day ->
+                        drillDownToDay(day, CalendarViewMode.MONTH)
+                    }
                 }
             }
         }
@@ -1171,7 +1239,11 @@ private fun eventDate(event: CalendarEvent): LocalDate =
     Instant.ofEpochMilli(event.begin).atZone(ZoneId.systemDefault()).toLocalDate()
 
 @Composable
-private fun CalendarDayContent(date: LocalDate, events: List<CalendarEvent>) {
+private fun CalendarDayContent(
+    date: LocalDate,
+    events: List<CalendarEvent>,
+    onEventClick: (CalendarEvent) -> Unit
+) {
     val today = LocalDate.now()
     Column(
         modifier = Modifier
@@ -1196,14 +1268,18 @@ private fun CalendarDayContent(date: LocalDate, events: List<CalendarEvent>) {
                 Spacer(modifier = Modifier.height(8.dp))
             }
             events.forEach { event ->
-                EventCard(event)
+                EventCard(event = event, onClick = { onEventClick(event) })
             }
         }
     }
 }
 
 @Composable
-private fun CalendarWeekContent(anchorDate: LocalDate, events: List<CalendarEvent>) {
+private fun CalendarWeekContent(
+    anchorDate: LocalDate,
+    events: List<CalendarEvent>,
+    onSelectDay: (LocalDate) -> Unit
+) {
     val today = LocalDate.now()
     val weekStart = anchorDate.minusDays((anchorDate.dayOfWeek.value - 1).toLong())
     val daysWithEvents = events.map { eventDate(it) }.toSet()
@@ -1214,7 +1290,9 @@ private fun CalendarWeekContent(anchorDate: LocalDate, events: List<CalendarEven
             val isToday = day == today
             val hasEvents = day in daysWithEvents
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onSelectDay(day) },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -1256,7 +1334,11 @@ private fun CalendarWeekContent(anchorDate: LocalDate, events: List<CalendarEven
 }
 
 @Composable
-private fun CalendarMonthContent(anchorDate: LocalDate, events: List<CalendarEvent>) {
+private fun CalendarMonthContent(
+    anchorDate: LocalDate,
+    events: List<CalendarEvent>,
+    onSelectDay: (LocalDate) -> Unit
+) {
     val yearMonth = YearMonth.from(anchorDate)
     val startDay = yearMonth.atDay(1).dayOfWeek.value
     val daysInMonth = yearMonth.lengthOfMonth()
@@ -1296,14 +1378,18 @@ private fun CalendarMonthContent(anchorDate: LocalDate, events: List<CalendarEve
                         yearMonth == YearMonth.from(today)
                     val hasEvents = isValidDay && yearMonth.atDay(dayNum) in daysWithEvents
 
+                    // Fixed-height cells keep even 6-row months inside the widget
+                    // without squeezing the last row
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .aspectRatio(1f)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(
                                 color = if (isToday) Color(0xFF38BDF8) else Color.Transparent,
                                 shape = RoundedCornerShape(8.dp)
-                            ),
+                            )
+                            .clickable(enabled = isValidDay) { onSelectDay(yearMonth.atDay(dayNum)) },
                         contentAlignment = Alignment.Center
                     ) {
                         if (isValidDay) {
@@ -1338,12 +1424,13 @@ private fun CalendarMonthContent(anchorDate: LocalDate, events: List<CalendarEve
 }
 
 @Composable
-private fun EventCard(event: CalendarEvent) {
+private fun EventCard(event: CalendarEvent, onClick: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0x1FFFFFFF)),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(8.dp)
     ) {
         Row(
@@ -1385,4 +1472,157 @@ private fun eventTimeLabel(event: CalendarEvent): String {
     val begin = Instant.ofEpochMilli(event.begin).atZone(zone).toLocalTime().format(formatter)
     val end = Instant.ofEpochMilli(event.end).atZone(zone).toLocalTime().format(formatter)
     return "$begin – $end"
+}
+
+private fun eventFullDateLabel(event: CalendarEvent): String =
+    Instant.ofEpochMilli(event.begin)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDate()
+        .format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault()))
+
+@Composable
+private fun EventDetailsOverlay(
+    event: CalendarEvent,
+    isLandscape: Boolean,
+    onClose: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Scrim - tap outside the panel to close it
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.matchParentSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x88000000))
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { onClose() })
+                    }
+            )
+        }
+
+        // Panel sliding from the bottom (portrait) or from the left (landscape)
+        AnimatedVisibility(
+            visible = true,
+            enter = if (isLandscape) {
+                slideInHorizontally(initialOffsetX = { -it })
+            } else {
+                slideInVertically(initialOffsetY = { it })
+            },
+            exit = if (isLandscape) {
+                slideOutHorizontally(targetOffsetX = { -it })
+            } else {
+                slideOutVertically(targetOffsetY = { it })
+            },
+            modifier = Modifier.align(
+                if (isLandscape) Alignment.CenterStart else Alignment.BottomCenter
+            )
+        ) {
+            EventDetailsContent(
+                event = event,
+                isLandscape = isLandscape,
+                onClose = onClose
+            )
+        }
+    }
+}
+
+@Composable
+private fun EventDetailsContent(
+    event: CalendarEvent,
+    isLandscape: Boolean,
+    onClose: () -> Unit
+) {
+    val panelModifier = if (isLandscape) {
+        Modifier
+            .fillMaxHeight()
+            .fillMaxWidth(0.42f)
+            .widthIn(max = 460.dp)
+            .background(
+                Color(0xF20F172A),
+                RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+            )
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .fillMaxHeight(0.62f)
+            .background(
+                Color(0xF20F172A),
+                RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            )
+    }
+
+    Box(
+        modifier = panelModifier
+            .pointerInput(Unit) { detectTapGestures { } } // Consume taps inside the panel
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Event Details",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                IconButton(onClick = onClose) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Close",
+                        tint = Color.White
+                    )
+                }
+            }
+
+            HorizontalDivider(color = Color(0x33FFFFFF), thickness = 1.dp)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = event.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    fontSize = 18.sp
+                )
+                InfoRow("Date", eventFullDateLabel(event))
+                InfoRow("Time", eventTimeLabel(event))
+                event.location?.let { InfoRow("Location", it) }
+                event.organizer?.let { InfoRow("Organizer", it) }
+                event.availability?.let { InfoRow("Status", it) }
+                event.description?.let { description ->
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Description",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = description,
+                        color = Color.White,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+    }
 }

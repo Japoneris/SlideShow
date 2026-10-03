@@ -44,7 +44,8 @@ fun MainScreen(
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
-    // Sorted/shuffled images based on sort order (randomSeed persists across rotations)
+    // Sorted/shuffled images based on sort order (randomSeed is regenerated on each
+    // app start so RANDOM starts from a different image every launch)
     val sortedImages = remember(images, settings.sortOrder, settings.randomSeed) {
         when (settings.sortOrder) {
             SortOrder.NAME -> images.sortedBy { it.name }

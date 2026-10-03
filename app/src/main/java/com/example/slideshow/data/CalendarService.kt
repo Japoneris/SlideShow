@@ -12,7 +12,10 @@ data class CalendarEvent(
     val begin: Long,
     val end: Long,
     val allDay: Boolean,
-    val location: String?
+    val location: String?,
+    val description: String?,
+    val organizer: String?,
+    val availability: String?
 )
 
 object CalendarService {
@@ -37,7 +40,10 @@ object CalendarService {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.ALL_DAY,
-            CalendarContract.Instances.EVENT_LOCATION
+            CalendarContract.Instances.EVENT_LOCATION,
+            CalendarContract.Instances.DESCRIPTION,
+            CalendarContract.Instances.ORGANIZER,
+            CalendarContract.Instances.AVAILABILITY
         )
 
         return try {
@@ -53,6 +59,9 @@ object CalendarService {
                 val endIdx = cursor.getColumnIndex(CalendarContract.Instances.END)
                 val allDayIdx = cursor.getColumnIndex(CalendarContract.Instances.ALL_DAY)
                 val locationIdx = cursor.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION)
+                val descriptionIdx = cursor.getColumnIndex(CalendarContract.Instances.DESCRIPTION)
+                val organizerIdx = cursor.getColumnIndex(CalendarContract.Instances.ORGANIZER)
+                val availabilityIdx = cursor.getColumnIndex(CalendarContract.Instances.AVAILABILITY)
 
                 val events = mutableListOf<CalendarEvent>()
                 while (cursor.moveToNext()) {
@@ -63,6 +72,15 @@ object CalendarService {
                     val location = if (locationIdx >= 0) {
                         cursor.getString(locationIdx)?.trim()?.ifBlank { null }
                     } else null
+                    val description = if (descriptionIdx >= 0) {
+                        cursor.getString(descriptionIdx)?.trim()?.ifBlank { null }
+                    } else null
+                    val organizer = if (organizerIdx >= 0) {
+                        cursor.getString(organizerIdx)?.trim()?.ifBlank { null }
+                    } else null
+                    val availability = if (availabilityIdx >= 0) {
+                        availabilityLabel(cursor.getInt(availabilityIdx))
+                    } else null
 
                     events.add(
                         CalendarEvent(
@@ -70,7 +88,10 @@ object CalendarService {
                             begin = begin,
                             end = end,
                             allDay = allDay,
-                            location = location
+                            location = location,
+                            description = description,
+                            organizer = organizer,
+                            availability = availability
                         )
                     )
                 }
@@ -79,5 +100,12 @@ object CalendarService {
         } catch (e: Exception) {
             emptyList()
         }
+    }
+
+    private fun availabilityLabel(availability: Int): String? = when (availability) {
+        CalendarContract.Instances.AVAILABILITY_BUSY -> "Busy"
+        CalendarContract.Instances.AVAILABILITY_FREE -> "Free"
+        CalendarContract.Instances.AVAILABILITY_TENTATIVE -> "Tentative"
+        else -> null
     }
 }

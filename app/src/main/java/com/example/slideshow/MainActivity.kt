@@ -117,7 +117,6 @@ class MainActivity : ComponentActivity() {
         val showSeconds = prefs.getBoolean("show_seconds", false)
         val dateEnabled = prefs.getBoolean("date_enabled", true)
         val dateFormat = prefs.getString("date_format", "EEEE, d MMMM yyyy") ?: "EEEE, d MMMM yyyy"
-        val randomSeed = prefs.getLong("random_seed", 0L)
         val folderUri = uriStr?.let { Uri.parse(it) }
 
         val parsedSortOrder = try {
@@ -126,10 +125,9 @@ class MainActivity : ComponentActivity() {
             SortOrder.RANDOM
         }
 
-        var newRandomSeed = randomSeed
-        if (newRandomSeed == 0L) {
-            newRandomSeed = kotlin.random.Random.nextLong()
-        }
+        // Fresh random seed on every app start so RANDOM order starts from a
+        // different image each launch; menu open/close keeps the current order.
+        val newRandomSeed = kotlin.random.Random.nextLong()
 
         settingsState = AppSettings(
             folderUri = folderUri,
@@ -152,10 +150,6 @@ class MainActivity : ComponentActivity() {
             dateFormat = dateFormat,
             randomSeed = newRandomSeed,
         )
-
-        if (randomSeed == 0L) {
-            saveSettings()
-        }
     }
 
     private fun saveSettings() {
@@ -179,7 +173,6 @@ class MainActivity : ComponentActivity() {
             putBoolean("show_seconds", settingsState.showSeconds)
             putBoolean("date_enabled", settingsState.isDateEnabled)
             putString("date_format", settingsState.dateFormat)
-            putLong("random_seed", settingsState.randomSeed)
             apply()
         }
     }
