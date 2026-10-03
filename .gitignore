@@ -17,3 +17,6 @@ local.properties
 
 # Log files
 *.log
+
+# APK
+*.apk

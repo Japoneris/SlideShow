@@ -28,5 +28,6 @@ data class AppSettings(
     val showSeconds: Boolean = false,
     val isDateEnabled: Boolean = true,
     val dateFormat: String = "EEEE, d MMMM yyyy",
+    val randomSeed: Long = 0L,
 )
 

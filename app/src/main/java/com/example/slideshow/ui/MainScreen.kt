@@ -44,15 +44,12 @@ fun MainScreen(
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
-    // Random seed for shuffling (new each app start)
-    val randomSeed = remember { Random.nextLong() }
-
-    // Sorted/shuffled images based on sort order
-    val sortedImages = remember(images, settings.sortOrder, randomSeed) {
+    // Sorted/shuffled images based on sort order (randomSeed persists across rotations)
+    val sortedImages = remember(images, settings.sortOrder, settings.randomSeed) {
         when (settings.sortOrder) {
             SortOrder.NAME -> images.sortedBy { it.name }
             SortOrder.DATE_ADDED, SortOrder.DATE_IMAGE -> images.sortedBy { it.dateModified }
-            SortOrder.RANDOM -> images.shuffled(Random(randomSeed))
+            SortOrder.RANDOM -> images.shuffled(Random(settings.randomSeed))
         }
     }
 
@@ -183,7 +180,6 @@ fun MainScreen(
                                 isFetchingWeather = false
                             }
                         },
-                        onOpenSettings = { currentScreen = Screen.SETTINGS },
                         onMenuClick = { coroutineScope.launch { drawerState.open() } }
                     )
                 }

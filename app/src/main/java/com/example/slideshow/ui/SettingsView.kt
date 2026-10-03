@@ -1,5 +1,8 @@
 package com.example.slideshow.ui
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,9 +21,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.slideshow.data.AppSettings
+import com.example.slideshow.data.CalendarService
 import com.example.slideshow.data.SortOrder
 
 @Composable
@@ -37,6 +42,12 @@ fun SettingsView(
     var lonInput by remember { mutableStateOf(settings.weatherLon.toString()) }
     var cityInput by remember { mutableStateOf(settings.weatherCity) }
     var customIntervalInput by remember { mutableStateOf(settings.transitionIntervalSec.toString()) }
+
+    val context = LocalContext.current
+    var calendarGranted by remember { mutableStateOf(CalendarService.hasReadPermission(context)) }
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> calendarGranted = granted }
 
     Box(
         modifier = Modifier
@@ -308,7 +319,7 @@ fun SettingsView(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Display monthly calendar grid on screens",
+                                text = "Show the calendar button on the dashboard to display the calendar widget",
                                 color = Color(0xFF94A3B8),
                                 fontSize = 12.sp
                             )
@@ -337,7 +348,7 @@ fun SettingsView(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Display weather forecast on main screen",
+                                text = "Show the weather button on the dashboard to display the weather widget",
                                 color = Color(0xFF94A3B8),
                                 fontSize = 12.sp
                             )
@@ -418,6 +429,55 @@ fun SettingsView(
                             unfocusedBorderColor = Color(0xFF475569)
                         )
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Card: Calendar Connection (read-only, via DAVx5 + self-hosted CalDAV)
+            SettingsSection(title = "Calendar Connection (DAVx5)") {
+                Text(
+                    text = "Calendar events are displayed read-only. Syncing is handled by DAVx5, a free and open-source app that connects to any self-hosted CalDAV server (Nextcloud, Radicale, Baïkal, ...). Events cannot be edited from this app.",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 12.sp
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                listOf(
+                    "1. Install DAVx5 (F-Droid) on this tablet",
+                    "2. In DAVx5, add an account with your server URL, username and password (use an app password if available)",
+                    "3. Select the calendar collections to sync and enable synchronization",
+                    "4. Grant calendar access below — events appear in the calendar widget"
+                ).forEach { step ->
+                    Text(
+                        text = step,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (calendarGranted) "Calendar access: granted" else "Calendar access: not granted",
+                        color = if (calendarGranted) Color(0xFF10B981) else Color(0xFFFBBF24),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Button(
+                        onClick = { calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Grant Calendar Access")
+                    }
                 }
             }
 

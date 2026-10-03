@@ -117,12 +117,18 @@ class MainActivity : ComponentActivity() {
         val showSeconds = prefs.getBoolean("show_seconds", false)
         val dateEnabled = prefs.getBoolean("date_enabled", true)
         val dateFormat = prefs.getString("date_format", "EEEE, d MMMM yyyy") ?: "EEEE, d MMMM yyyy"
+        val randomSeed = prefs.getLong("random_seed", 0L)
         val folderUri = uriStr?.let { Uri.parse(it) }
 
         val parsedSortOrder = try {
             SortOrder.valueOf(sortOrderName ?: SortOrder.RANDOM.name)
         } catch (e: Exception) {
             SortOrder.RANDOM
+        }
+
+        var newRandomSeed = randomSeed
+        if (newRandomSeed == 0L) {
+            newRandomSeed = kotlin.random.Random.nextLong()
         }
 
         settingsState = AppSettings(
@@ -144,7 +150,12 @@ class MainActivity : ComponentActivity() {
             showSeconds = showSeconds,
             isDateEnabled = dateEnabled,
             dateFormat = dateFormat,
+            randomSeed = newRandomSeed,
         )
+
+        if (randomSeed == 0L) {
+            saveSettings()
+        }
     }
 
     private fun saveSettings() {
@@ -168,6 +179,7 @@ class MainActivity : ComponentActivity() {
             putBoolean("show_seconds", settingsState.showSeconds)
             putBoolean("date_enabled", settingsState.isDateEnabled)
             putString("date_format", settingsState.dateFormat)
+            putLong("random_seed", settingsState.randomSeed)
             apply()
         }
     }
