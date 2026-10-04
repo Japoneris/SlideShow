@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -118,6 +119,7 @@ fun FrontpageView(
     var weatherExpanded by remember { mutableStateOf(false) }
     var showWeatherWidget by remember { mutableStateOf(false) }
     var showCalendarWidget by remember { mutableStateOf(false) }
+    var showQuickLinksPanel by remember { mutableStateOf(false) }
     var selectedCalendarEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
     val context = LocalContext.current
@@ -156,6 +158,10 @@ fun FrontpageView(
 
     BackHandler(enabled = selectedCalendarEvent != null) {
         selectedCalendarEvent = null
+    }
+
+    BackHandler(enabled = showQuickLinksPanel) {
+        showQuickLinksPanel = false
     }
 
     val configuration = LocalConfiguration.current
@@ -236,6 +242,8 @@ fun FrontpageView(
             showCalendarWidget = showCalendarWidget,
             onToggleWeatherWidget = { showWeatherWidget = !showWeatherWidget },
             onToggleCalendarWidget = { showCalendarWidget = !showCalendarWidget },
+            showQuickLinksPanel = showQuickLinksPanel,
+            onToggleQuickLinksPanel = { showQuickLinksPanel = !showQuickLinksPanel },
             onCalendarEventClick = { selectedCalendarEvent = it },
             onMenuClick = onMenuClick,
             onShowInfo = { showInfoPanel = true }
@@ -263,6 +271,14 @@ fun FrontpageView(
             onClose = { selectedCalendarEvent = null }
         )
     }
+
+    // Quick links overlay (portrait: right panel, landscape: bottom panel)
+    QuickLinksPanelOverlay(
+        visible = showQuickLinksPanel,
+        links = settings.quickLinks,
+        isLandscape = isLandscape,
+        onClose = { showQuickLinksPanel = false }
+    )
 }
 
 @Composable
@@ -280,6 +296,8 @@ private fun DashboardOverlay(
     showCalendarWidget: Boolean,
     onToggleWeatherWidget: () -> Unit,
     onToggleCalendarWidget: () -> Unit,
+    showQuickLinksPanel: Boolean,
+    onToggleQuickLinksPanel: () -> Unit,
     onCalendarEventClick: (CalendarEvent) -> Unit,
     onMenuClick: () -> Unit,
     onShowInfo: () -> Unit
@@ -368,6 +386,21 @@ private fun DashboardOverlay(
                                 imageVector = Icons.Filled.Cloud,
                                 contentDescription = "Toggle Weather Widget",
                                 tint = if (showWeatherWidget) Color(0xFF38BDF8) else Color.White,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    if (settings.isQuickLinksEnabled) {
+                        IconButton(
+                            onClick = onToggleQuickLinksPanel,
+                            modifier = Modifier
+                                .background(Color(0x22FFFFFF), RoundedCornerShape(12.dp))
+                                .size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Link,
+                                contentDescription = "Toggle Quick Links Panel",
+                                tint = if (showQuickLinksPanel) Color(0xFF38BDF8) else Color.White,
                                 modifier = Modifier.size(26.dp)
                             )
                         }

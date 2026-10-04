@@ -28,6 +28,8 @@ data class AppSettings(
     val showSeconds: Boolean = false,
     val isDateEnabled: Boolean = true,
     val dateFormat: String = "EEEE, d MMMM yyyy",
+    val isQuickLinksEnabled: Boolean = true,
+    val quickLinks: List<QuickLink> = emptyList(),
     val randomSeed: Long = 0L,
 )
 

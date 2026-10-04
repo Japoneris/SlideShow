@@ -17,7 +17,10 @@ import androidx.lifecycle.lifecycleScope
 import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.ImageLoader
+import com.example.slideshow.data.QuickLink
 import com.example.slideshow.data.SortOrder
+import com.example.slideshow.data.quickLinksFromJson
+import com.example.slideshow.data.quickLinksToJson
 import com.example.slideshow.ui.MainScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,6 +28,10 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val TAG = "MainActivity"
+
+    private companion object {
+        const val KEY_RANDOM_SEED = "random_seed"
+    }
 
     private var settingsState by mutableStateOf(AppSettings())
     private var imagesState by mutableStateOf<List<ImageItem>>(emptyList())
@@ -59,7 +66,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        loadSettings()
+        // Rotation is handled by the activity (configChanges in the manifest) so the
+        // activity is not recreated and the current image order/index is kept. When a
+        // recreation still happens (process restore), reuse the persisted seed so the
+        // shuffled order is not reshuffled.
+        loadSettings(savedInstanceState?.getLong(KEY_RANDOM_SEED))
 
         // Scan images on launch if a folder is already configured
         scanImages()
@@ -97,7 +108,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun loadSettings() {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(KEY_RANDOM_SEED, settingsState.randomSeed)
+    }
+
+    private fun loadSettings(seedOverride: Long? = null) {
         val prefs = getSharedPreferences("slideshow_prefs", MODE_PRIVATE)
         val uriStr = prefs.getString("folder_uri", null)
         val folderPathText = prefs.getString("folder_path_text", "No folder selected")
@@ -117,6 +133,8 @@ class MainActivity : ComponentActivity() {
         val showSeconds = prefs.getBoolean("show_seconds", false)
         val dateEnabled = prefs.getBoolean("date_enabled", true)
         val dateFormat = prefs.getString("date_format", "EEEE, d MMMM yyyy") ?: "EEEE, d MMMM yyyy"
+        val quickLinks = quickLinksFromJson(prefs.getString("quick_links", null))
+        val quickLinksEnabled = prefs.getBoolean("quick_links_enabled", true)
         val folderUri = uriStr?.let { Uri.parse(it) }
 
         val parsedSortOrder = try {
@@ -126,8 +144,9 @@ class MainActivity : ComponentActivity() {
         }
 
         // Fresh random seed on every app start so RANDOM order starts from a
-        // different image each launch; menu open/close keeps the current order.
-        val newRandomSeed = kotlin.random.Random.nextLong()
+        // different image each launch; rotation keeps the current seed (either via
+        // configChanges or the savedInstanceState override) so no reshuffle happens.
+        val newRandomSeed = seedOverride ?: kotlin.random.Random.nextLong()
 
         settingsState = AppSettings(
             folderUri = folderUri,
@@ -148,6 +167,8 @@ class MainActivity : ComponentActivity() {
             showSeconds = showSeconds,
             isDateEnabled = dateEnabled,
             dateFormat = dateFormat,
+            isQuickLinksEnabled = quickLinksEnabled,
+            quickLinks = quickLinks,
             randomSeed = newRandomSeed,
         )
     }
@@ -173,6 +194,8 @@ class MainActivity : ComponentActivity() {
             putBoolean("show_seconds", settingsState.showSeconds)
             putBoolean("date_enabled", settingsState.isDateEnabled)
             putString("date_format", settingsState.dateFormat)
+            putBoolean("quick_links_enabled", settingsState.isQuickLinksEnabled)
+            putString("quick_links", quickLinksToJson(settingsState.quickLinks))
             apply()
         }
     }

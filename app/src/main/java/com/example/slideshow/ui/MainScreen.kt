@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,8 +55,8 @@ fun MainScreen(
         }
     }
 
-    // Current image index, preserved across screen switches
-    var currentImageIndex by remember { mutableStateOf(0) }
+    // Current image index, preserved across screen switches and configuration changes
+    var currentImageIndex by rememberSaveable { mutableStateOf(0) }
 
     // Reset index when sorted images change (new folder, sort order change)
     LaunchedEffect(sortedImages) {
