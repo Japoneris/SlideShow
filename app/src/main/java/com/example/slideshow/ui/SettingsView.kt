@@ -315,90 +315,255 @@ fun SettingsView(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Card: Widgets Configuration
-            SettingsSection(title = "Widgets Configuration") {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Enable Calendar Widget",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Show the calendar button on the dashboard to display the calendar widget",
-                                color = Color(0xFF94A3B8),
-                                fontSize = 12.sp
-                            )
-                        }
-                        Switch(
-                            checked = settings.isCalendarEnabled,
-                            onCheckedChange = { onSettingsChanged(settings.copy(isCalendarEnabled = it)) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = Color(0xFF10B981)
-                            )
+            // Card: Quicklinks Configuration
+            SettingsSection(title = "Quicklinks") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Enable Quick Links",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Show the quick links button on the dashboard to open the links panel",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
                         )
                     }
+                    Switch(
+                        checked = settings.isQuickLinksEnabled,
+                        onCheckedChange = { onSettingsChanged(settings.copy(isQuickLinksEnabled = it)) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF10B981)
+                        )
+                    )
+                }
 
-                    HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+                Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Enable Weather Widget",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Show the weather button on the dashboard to display the weather widget",
-                                color = Color(0xFF94A3B8),
-                                fontSize = 12.sp
-                            )
+                // Card: Quick Links management
+                SettingsSection(title = "") {
+                    Text(
+                        text = "Shortcuts shown in the quick links panel on the dashboard: websites (https://...), phone calls (tel:...) or apps.",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 12.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (settings.quickLinks.isEmpty()) {
+                        Text(
+                            text = "No quick links yet",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 13.sp
+                        )
+                    } else {
+                        settings.quickLinks.forEachIndexed { index, link ->
+                            val circleColor = quickLinkColor(link.colorHex)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(circleColor, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = quickLinkIcon(link.icon),
+                                        contentDescription = null,
+                                        tint = iconTintFor(circleColor),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = link.name,
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = link.uri,
+                                        color = Color(0xFF94A3B8),
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val reordered = settings.quickLinks.toMutableList()
+                                        val moved = reordered[index]
+                                        reordered[index] = reordered[index - 1]
+                                        reordered[index - 1] = moved
+                                        onSettingsChanged(settings.copy(quickLinks = reordered))
+                                    },
+                                    enabled = index > 0,
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.KeyboardArrowUp,
+                                        contentDescription = "Move Up",
+                                        tint = Color.White
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val reordered = settings.quickLinks.toMutableList()
+                                        val moved = reordered[index]
+                                        reordered[index] = reordered[index + 1]
+                                        reordered[index + 1] = moved
+                                        onSettingsChanged(settings.copy(quickLinks = reordered))
+                                    },
+                                    enabled = index < settings.quickLinks.size - 1,
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = "Move Down",
+                                        tint = Color.White
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        editingLink = link
+                                        showLinkDialog = true
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Edit,
+                                        contentDescription = "Edit",
+                                        tint = Color.White
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        onSettingsChanged(
+                                            settings.copy(
+                                                quickLinks = settings.quickLinks.filterNot { it.id == link.id }
+                                            )
+                                        )
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Delete,
+                                        contentDescription = "Delete",
+                                        tint = Color(0xFFF87171)
+                                    )
+                                }
+                            }
                         }
-                        Switch(
-                            checked = settings.isWeatherEnabled,
-                            onCheckedChange = { onSettingsChanged(settings.copy(isWeatherEnabled = it)) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = Color(0xFF10B981)
-                            )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Card: Weather Configuration
+            SettingsSection(title = "Weather") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Enable Weather Widget",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Show the weather button on the dashboard to display the weather widget",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
                         )
                     }
+                    Switch(
+                        checked = settings.isWeatherEnabled,
+                        onCheckedChange = { onSettingsChanged(settings.copy(isWeatherEnabled = it)) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF10B981)
+                        )
+                    )
+                }
 
-                    HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Weather Widget Location
+                SettingsSection(title = "Weather Widget Location") {
+                    OutlinedTextField(
+                        value = cityInput,
+                        onValueChange = {
+                            cityInput = it
+                            onSettingsChanged(settings.copy(weatherCity = it))
+                        },
+                        label = { Text("City Name", color = Color(0xFF94A3B8)) },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF38BDF8),
+                            unfocusedBorderColor = Color(0xFF475569)
+                        )
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Enable Quick Links",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
+                        OutlinedTextField(
+                            value = latInput,
+                            onValueChange = {
+                                latInput = it
+                                it.toDoubleOrNull()?.let { lat ->
+                                    onSettingsChanged(settings.copy(weatherLat = lat))
+                                }
+                            },
+                            label = { Text("Latitude", color = Color(0xFF94A3B8)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF38BDF8),
+                                unfocusedBorderColor = Color(0xFF475569)
                             )
-                            Text(
-                                text = "Show the quick links button on the dashboard to open the links panel",
-                                color = Color(0xFF94A3B8),
-                                fontSize = 12.sp
-                            )
-                        }
-                        Switch(
-                            checked = settings.isQuickLinksEnabled,
-                            onCheckedChange = { onSettingsChanged(settings.copy(isQuickLinksEnabled = it)) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = Color(0xFF10B981)
+                        )
+
+                        OutlinedTextField(
+                            value = lonInput,
+                            onValueChange = {
+                                lonInput = it
+                                it.toDoubleOrNull()?.let { lon ->
+                                    onSettingsChanged(settings.copy(weatherLon = lon))
+                                }
+                            },
+                            label = { Text("Longitude", color = Color(0xFF94A3B8)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF38BDF8),
+                                unfocusedBorderColor = Color(0xFF475569)
                             )
                         )
                     }
@@ -407,7 +572,86 @@ fun SettingsView(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Card: Quick Links management
+            // Card: Calendar/Agenda Configuration
+            SettingsSection(title = "Agenda") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Enable Calendar Widget",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Show the calendar button on the dashboard to display the calendar widget",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
+                        )
+                    }
+                    Switch(
+                        checked = settings.isCalendarEnabled,
+                        onCheckedChange = { onSettingsChanged(settings.copy(isCalendarEnabled = it)) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF10B981)
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Calendar Connection (read-only, via DAVx5 + self-hosted CalDAV)
+                SettingsSection(title = "Calendar Connection (DAVx5)") {
+                    Text(
+                        text = "Calendar events are displayed read-only. Syncing is handled by DAVx5, a free and open-source app that connects to any self-hosted CalDAV server (Nextcloud, Radicale, Baïkal, ...). Events cannot be edited from this app.",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 12.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    listOf(
+                        "1. Install DAVx5 (F-Droid) on this tablet",
+                        "2. In DAVx5, add an account with your server URL, username and password (use an app password if available)",
+                        "3. Select the calendar collections to sync and enable synchronization",
+                        "4. Grant calendar access below — events appear in the calendar widget"
+                    ).forEach { step ->
+                        Text(
+                            text = step,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (calendarGranted) "Calendar access: granted" else "Calendar access: not granted",
+                            color = if (calendarGranted) Color(0xFF10B981) else Color(0xFFFBBF24),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Button(
+                            onClick = { calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Grant Calendar Access")
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
             SettingsSection(title = "Quick Links") {
                 Text(
                     text = "Shortcuts shown in the quick links panel on the dashboard: websites (https://...), phone calls (tel:...) or apps.",

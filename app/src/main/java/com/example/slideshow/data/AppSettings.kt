@@ -9,11 +9,19 @@ enum class SortOrder {
     RANDOM
 }
 
+enum class ImageFitMode {
+    ZOOM,
+    BLACK_BORDER,
+    BLURRED_BACKGROUND
+}
+
 data class AppSettings(
     val folderUri: Uri? = null,
     val folderPathText: String = "No folder selected",
     val transitionIntervalSec: Int = 15,
     val sortOrder: SortOrder = SortOrder.RANDOM,
+    val imageFitMode: ImageFitMode = ImageFitMode.ZOOM,
+    val imageSubsettingEnabled: Boolean = false,
     val weatherLat: Double = 48.8566,
     val weatherLon: Double = 2.3522,
     val weatherCity: String = "Paris",
@@ -30,6 +38,6 @@ data class AppSettings(
     val dateFormat: String = "EEEE, d MMMM yyyy",
     val isQuickLinksEnabled: Boolean = true,
     val quickLinks: List<QuickLink> = emptyList(),
-    val randomSeed: Long = 0L,
+    val randomSeed: Long = 0L
 )
 

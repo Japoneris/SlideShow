@@ -2,6 +2,7 @@ package com.example.slideshow.data
 
 import android.content.ContentResolver
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
@@ -11,11 +12,26 @@ data class ImageItem(
     val name: String,
     val collectionName: String,
     val dateModified: Long,
-    val fileSize: Long = 0
+    val fileSize: Long = 0,
+    val width: Int = 0,
+    val height: Int = 0
 )
 
 object ImageLoader {
     private const val TAG = "ImageLoader"
+
+    private fun loadImageDimensions(contentResolver: ContentResolver, uri: Uri): Pair<Int, Int> {
+        try {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, options)
+            }
+            return Pair(options.outWidth ?: 0, options.outHeight ?: 0)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error loading image dimensions for $uri", e)
+            return Pair(0, 0)
+        }
+    }
 
     fun scanDirectory(context: Context, rootUri: Uri): List<ImageItem> {
         val imageList = mutableListOf<ImageItem>()
@@ -73,13 +89,16 @@ object ImageLoader {
                                displayName.endsWith(".png", ignoreCase = true) || 
                                displayName.endsWith(".webp", ignoreCase = true)) {
                         val fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+                        val (width, height) = loadImageDimensions(contentResolver, fileUri)
                         outList.add(
                             ImageItem(
                                 uri = fileUri,
                                 name = displayName,
                                 collectionName = collectionName,
                                 dateModified = dateModified,
-                                fileSize = fileSize
+                                fileSize = fileSize,
+                                width = width,
+                                height = height
                             )
                         )
                     }

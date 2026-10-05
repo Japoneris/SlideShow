@@ -60,6 +60,7 @@ import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.CalendarEvent
 import com.example.slideshow.data.CalendarService
 import com.example.slideshow.data.GeocodingService
+import com.example.slideshow.data.ImageFitMode
 import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
@@ -122,10 +123,13 @@ fun FrontpageView(
     var showQuickLinksPanel by remember { mutableStateOf(false) }
     var selectedCalendarEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
+    var filteredImages by remember { mutableStateOf(images) }
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, images) {
-        if (isPlaying && images.isNotEmpty()) {
+    LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, filteredImages) {
+        if (isPlaying && filteredImages.isNotEmpty()) {
             delay(settings.transitionIntervalSec * 1000L)
             onNextImage()
         }
@@ -140,9 +144,25 @@ fun FrontpageView(
     // Load the full image metadata when the info panel opens
     LaunchedEffect(showInfoPanel, currentImageIndex) {
         if (showInfoPanel && images.isNotEmpty()) {
-            images.getOrNull(currentImageIndex)?.let { image ->
+            filteredImages.getOrNull(currentImageIndex)?.let { image ->
                 imageMetadata = loadImageMetadata(context, image.uri)
             }
+        }
+    }
+
+    // Image subsetting: filter by rotation
+    // When enabled, show only images matching current screen orientation
+    // Landscape mode: only show landscape images (width > height)
+    // Portrait mode: only show portrait images (width < height)
+    LaunchedEffect(settings.imageSubsettingEnabled) {
+        if (settings.imageSubsettingEnabled) {
+            filteredImages = images.filter { 
+                (isLandscape && it.width > it.height) || 
+                (!isLandscape && it.width < it.height) ||
+                (it.width == 0 || it.height == 0) // include images with unknown dimensions
+            }
+        } else {
+            filteredImages = images
         }
     }
 
@@ -163,9 +183,6 @@ fun FrontpageView(
     BackHandler(enabled = showQuickLinksPanel) {
         showQuickLinksPanel = false
     }
-
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Box(
         modifier = Modifier
@@ -217,11 +234,22 @@ fun FrontpageView(
         )
 
         // Full-screen image
-        if (images.isNotEmpty()) {
+        if (filteredImages.isNotEmpty()) {
+            val selectedImage = if (filteredImages.isNotEmpty() && currentImageIndex < filteredImages.size) {
+    filteredImages[currentImageIndex]
+} else {
+    images.firstOrNull()!!
+}
+            var contentScale = ContentScale.Crop
+            when (settings.imageFitMode) {
+                ImageFitMode.ZOOM -> contentScale = ContentScale.Crop
+                ImageFitMode.BLACK_BORDER -> contentScale = ContentScale.Fit
+                ImageFitMode.BLURRED_BACKGROUND -> contentScale = ContentScale.Crop
+            }
             AsyncImage(
-                model = images[currentImageIndex].uri,
+                model = selectedImage.uri,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),
                 alpha = 1.0f
             )
@@ -251,7 +279,7 @@ fun FrontpageView(
     }
 
     // Image info panel overlay (portrait: bottom panel, landscape: right panel)
-    val panelImage = images.getOrNull(currentImageIndex)
+    val panelImage = filteredImages.getOrNull(currentImageIndex)
     if (panelImage != null) {
         ImageInfoPanelOverlay(
             visible = showInfoPanel,
