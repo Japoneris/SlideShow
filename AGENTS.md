@@ -74,10 +74,12 @@ app/src/main/java/com/example/slideshow/
 
 ## Versioning
 
-- `versionCode` / `versionName` in `app/build.gradle.kts`
-- APK → `versions/apk/app_v<N>.apk`, changelog → `versions/changelog/app_v<N>.md`; the `v<N>` file naming follows the release numbering, which is independent of `versionCode`
+- The trailing number N in the legacy `app_vN` release files is the single source of truth: `versionCode = N`, `versionName = "0.0.N"`, git tag `v0.0.N`. Example: 16 → versionCode 16, versionName 0.0.16, tag v0.0.16.
+- Canonical release artifacts are `versions/apk/app.<versionName>.apk` and `versions/changelog/app.<versionName>.md` (e.g. `app.0.0.16.apk` and `app.0.0.16.md`). Legacy `app_vN.*` names are historical only; do not create new files with that pattern.
+- Do not introduce a parallel version scheme (for example 1.8). Every metadata, changelog or build-file edit must keep `versionCode = N` and `versionName = 0.0.N` aligned with the release number. F-Droid builds from tags and versionCode drives updates, so a second scheme causes metadata drift.
+- Android `applicationId` and `namespace` are `io.github.japoneris.slideshow`. Kotlin source packages remain `com.example.slideshow.*`; that is legal, but the manifest activity is fully qualified (`com.example.slideshow.MainActivity`) because a relative name would resolve against the namespace. The published app ID is not the Kotlin package.
 - Known issues / next features → `versions/problems/app_<N>.md` (written by the user)
-- Build outputs are gitignored; copy the APK manually after a release build
+- Build outputs are gitignored; copy the APK manually after a release build to the canonical `app.<versionName>.apk` path
 
 ## Testing
 
