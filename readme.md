@@ -1,50 +1,79 @@
-# Project Goals
+<p align="center">
+  <img src="docs/logo.png" alt="SlideShow logo" width="180">
+</p>
 
-The goal of the project is to provide an Android App allowing to slide show photographs.
+# SlideShow
 
-# Features
-
-## P0
-
-- Display photo in a slideshow mode
-- Can configure how much time an image should stay on screen (15 sec, 30 sec, custom)
-- The user can slide back to see the previous photograph, or skip the current if needed.
-- The user can configure the frontpage with the following:
-    - Date
-    - Time
-    - Current Weather
-    - Weather forecast
-    - Calendar
-- Mode to turn off / on the tablet on a regular basis can be customized
-- When the slideshow is on, the android table should not turn the screen off.
-- The order of the images can be configured:
-    - by added date
-    - by image date
-    - by image name
-    - at random
-
-## P1
+This is a SlideShow app. It is made to run on a tablet.
 
 
-### Image Tags
+It turns a tablet into a simple photo frame: choose a folder of pictures, let them cycle on the screen, and keep a small dashboard with the time, date, weather and agenda visible over the photo. The app is designed for a personal, always-on tablet — no account, no tracking, no cloud service required. It works offline; weather and photo-location lookup are optional.
 
-- The images can be tagged.
-- The name of the image and / or the folder name can be used as a tag.
-- It should be easy to configure the tag DB from any OS. File description should be made available so that any experience user can update the file with its own scripts.
+SlideShow is Free and Open Source Software (MIT) and is prepared for publication on F-Droid.
 
-### Image Collections
+## Why
 
-- If an image is in a folder, it it considered as a collection.
-- Several hierarchies of folders corresponds to several collections. 
-    Ie, if A is a folder, which contains folder B and C, then A, B, and C are three collections.
+did I build that?
 
-### Remote Connection
+I bought for my GrandMa a Frameo Tablet.
+This was a VERY BAD EXPERIENCE.
 
-- We should provide a way to simply update the images
-- synchting is the first app of choice.
-- Connecting through tailscale for long distance can be a good choice.
+- All my photo were grouped into folder with dedicated naming => Frameo cannot explore subfolder. All your photo should be in the root directory.
+- I live 500 km away from my grandma. I wanted to update easily photo => Frameo do it via their private app. You need to pay for managing the photo.
+- When you think about a tablet, you think about moving it wherever you want whenever you want. Frameo tablet has no battery.
 
-# License
+For all these reason, I decided to build a better app. This can run in a very cheap tablet.
+
+## Features
+
+### Slideshow and images
+
+- Reads images recursively from a folder chosen with the Android document picker (SAF).
+- Adjustable display interval: 15 seconds, 30 seconds, or a custom value.
+- Play/pause control; swipe left or right to go to the previous or next photo.
+- Sort by file name, date added, EXIF capture date, or shuffle with a fresh seed on every launch.
+- Three display modes: crop to fill the screen, fit with black borders, or fit over a darkened blurred background.
+- Optional orientation filter: show only landscape photos on a landscape screen and portrait photos on a portrait screen.
+- Image info panel with resolution, file size, dates and EXIF camera/GPS details.
+
+### Dashboard widgets
+
+- Always-visible clock and date, with configurable formats.
+- Weather widget using Open-Meteo: current conditions and a three-day forecast, with no API key.
+- Calendar widget backed by the Android calendar provider, intended for DAVx⁵-synced CalDAV calendars; day, week and month views with event details.
+- Quick links panel for user-defined shortcuts such as web pages or `tel:` links.
+- Tapping the empty screen hides the widgets; the play/pause button stays next to the widget buttons.
+
+### Tablet behaviour
+
+- Keeps the screen on while the slideshow runs.
+- Configurable daily sleep schedule using a software black overlay; double-tap temporarily overrides it.
+- Settings split into sub-menus: slideshow, quick links, weather and agenda.
+
+### Privacy
+
+- No analytics, advertising, Firebase or Google Play Services.
+- The slideshow works without network access; weather is opt-in through the widget setting.
+- GPS reverse geocoding for the info panel is off by default and must be enabled explicitly.
+- Calendar access is read-only.
+
+## Screenshots
+
+Screenshots will be added once they have been captured on a tablet.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Build and development notes](AGENTS.md)
+
+## Ideas for later
+
+These are ideas, not implemented features:
+
+- Image tags, using file names and folder names as a simple tag source.
+- Folder-based collections, including nested folders.
+- Updating photos remotely through Syncthing or Tailscale.
+
+## License
 
 Released under the MIT License. See [LICENSE](LICENSE) for the full text.
-
