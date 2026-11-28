@@ -1,0 +1,145 @@
+package com.example.slideshow.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsRepositoryTest {
+
+    private class InMemoryKeyValueStore : SettingsKeyValueStore {
+        private val values = mutableMapOf<String, Any?>()
+
+        override fun getString(key: String, defaultValue: String?): String? =
+            values[key] as? String ?: defaultValue
+
+        override fun getInt(key: String, defaultValue: Int): Int =
+            values[key] as? Int ?: defaultValue
+
+        override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
+            values[key] as? Boolean ?: defaultValue
+
+        override fun getFloat(key: String, defaultValue: Float): Float =
+            values[key] as? Float ?: defaultValue
+
+        override fun putString(key: String, value: String?) {
+            values[key] = value
+        }
+
+        override fun putInt(key: String, value: Int) {
+            values[key] = value
+        }
+
+        override fun putBoolean(key: String, value: Boolean) {
+            values[key] = value
+        }
+
+        override fun putFloat(key: String, value: Float) {
+            values[key] = value
+        }
+
+        override fun apply() = Unit
+    }
+
+    @Test
+    fun saveThenLoadPreservesV16ImageSettings() {
+        val store = InMemoryKeyValueStore()
+        val settings = AppSettings(
+            imageFitMode = ImageFitMode.BLURRED_BACKGROUND,
+            imageSubsettingEnabled = true
+        )
+
+        SettingsRepository.save(store, settings)
+        val loaded = SettingsRepository.load(store)
+
+        assertEquals(ImageFitMode.BLURRED_BACKGROUND, loaded.imageFitMode)
+        assertTrue(loaded.imageSubsettingEnabled)
+    }
+
+    @Test
+    fun saveThenLoadPreservesAllSettings() {
+        val store = InMemoryKeyValueStore()
+        val links = listOf(QuickLink(7L, "Home", "https://example.org", "home", "#38BDF8"))
+        val settings = AppSettings(
+            folderPathText = "Photos",
+            transitionIntervalSec = 42,
+            sortOrder = SortOrder.DATE_ADDED,
+            imageFitMode = ImageFitMode.BLACK_BORDER,
+            imageSubsettingEnabled = false,
+            weatherLat = 45.764,
+            weatherLon = 4.8357,
+            weatherCity = "Lyon",
+            isSleepScheduleEnabled = true,
+            sleepStartHour = 21,
+            sleepStartMinute = 30,
+            sleepEndHour = 6,
+            sleepEndMinute = 15,
+            isCalendarEnabled = false,
+            isWeatherEnabled = false,
+            isTimeEnabled = false,
+            showSeconds = true,
+            isDateEnabled = false,
+            dateFormat = "yyyy-MM-dd",
+            isQuickLinksEnabled = false,
+            isGeocodingEnabled = true,
+            quickLinks = links
+        )
+
+        SettingsRepository.save(store, settings)
+        val loaded = SettingsRepository.load(store)
+
+        assertEquals("Photos", loaded.folderPathText)
+        assertEquals(42, loaded.transitionIntervalSec)
+        assertEquals(SortOrder.DATE_ADDED, loaded.sortOrder)
+        assertEquals(ImageFitMode.BLACK_BORDER, loaded.imageFitMode)
+        assertEquals(false, loaded.imageSubsettingEnabled)
+        assertEquals(45.764f, loaded.weatherLat.toFloat(), 0.00001f)
+        assertEquals(4.8357f, loaded.weatherLon.toFloat(), 0.00001f)
+        assertEquals("Lyon", loaded.weatherCity)
+        assertEquals(true, loaded.isSleepScheduleEnabled)
+        assertEquals(21, loaded.sleepStartHour)
+        assertEquals(30, loaded.sleepStartMinute)
+        assertEquals(6, loaded.sleepEndHour)
+        assertEquals(15, loaded.sleepEndMinute)
+        assertEquals(false, loaded.isCalendarEnabled)
+        assertEquals(false, loaded.isWeatherEnabled)
+        assertEquals(false, loaded.isTimeEnabled)
+        assertEquals(true, loaded.showSeconds)
+        assertEquals(false, loaded.isDateEnabled)
+        assertEquals("yyyy-MM-dd", loaded.dateFormat)
+        assertEquals(false, loaded.isQuickLinksEnabled)
+        assertEquals(true, loaded.isGeocodingEnabled)
+        assertEquals(links, loaded.quickLinks)
+    }
+
+    @Test
+    fun emptyStoreUsesDocumentedDefaults() {
+        val loaded = SettingsRepository.load(InMemoryKeyValueStore(), seedOverride = 123L)
+
+        assertEquals("No folder selected", loaded.folderPathText)
+        assertEquals(15, loaded.transitionIntervalSec)
+        assertEquals(SortOrder.RANDOM, loaded.sortOrder)
+        assertEquals(ImageFitMode.ZOOM, loaded.imageFitMode)
+        assertEquals(false, loaded.imageSubsettingEnabled)
+        assertEquals(true, loaded.isCalendarEnabled)
+        assertEquals(true, loaded.isWeatherEnabled)
+        assertEquals(true, loaded.isTimeEnabled)
+        assertEquals(true, loaded.isDateEnabled)
+        assertEquals(true, loaded.isQuickLinksEnabled)
+        assertEquals(false, loaded.isGeocodingEnabled)
+        assertEquals(emptyList<QuickLink>(), loaded.quickLinks)
+        assertEquals("EEEE, d MMMM yyyy", loaded.dateFormat)
+        assertEquals(123L, loaded.randomSeed)
+    }
+
+    @Test
+    fun unknownEnumNamesFallBackToDefaults() {
+        val store = InMemoryKeyValueStore()
+        store.putString("sort_order", "NO_SUCH_ORDER")
+        store.putString("image_fit_mode", "NO_SUCH_MODE")
+
+        val loaded = SettingsRepository.load(store)
+
+        assertEquals(SortOrder.RANDOM, loaded.sortOrder)
+        assertEquals(ImageFitMode.ZOOM, loaded.imageFitMode)
+    }
+}

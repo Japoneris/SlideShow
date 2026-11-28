@@ -6,12 +6,14 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
+import androidx.exifinterface.media.ExifInterface
 
 data class ImageItem(
     val uri: Uri,
     val name: String,
     val collectionName: String,
     val dateModified: Long,
+    val dateTaken: Long = 0L,
     val fileSize: Long = 0,
     val width: Int = 0,
     val height: Int = 0
@@ -31,6 +33,19 @@ object ImageLoader {
             Log.e(TAG, "Error loading image dimensions for $uri", e)
             return Pair(0, 0)
         }
+    }
+
+    private fun loadCaptureDate(contentResolver: ContentResolver, uri: Uri): Long {
+        try {
+            contentResolver.openInputStream(uri)?.use { stream ->
+                return ExifMetadata.parseCaptureDate(
+                    ExifInterface(stream).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                ) ?: 0L
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error reading capture date for $uri", e)
+        }
+        return 0L
     }
 
     fun scanDirectory(context: Context, rootUri: Uri): List<ImageItem> {
@@ -96,6 +111,7 @@ object ImageLoader {
                                 name = displayName,
                                 collectionName = collectionName,
                                 dateModified = dateModified,
+                                dateTaken = loadCaptureDate(contentResolver, fileUri),
                                 fileSize = fileSize,
                                 width = width,
                                 height = height

@@ -1,5 +1,6 @@
 package com.example.slideshow.ui
 
+import com.example.slideshow.ui.theme.AppColors
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -70,7 +71,7 @@ import com.example.slideshow.data.QuickLink
 
 // Icon palette offered when editing a quick link; the key is persisted in settings.
 // An unknown/null key falls back to the link icon.
-private val quickLinkIconChoices: Map<String, ImageVector> = mapOf(
+internal val quickLinkIconChoices: Map<String, ImageVector> = mapOf(
     "link" to Icons.Filled.Link,
     "globe" to Icons.Filled.Language,
     "phone" to Icons.Filled.Phone,
@@ -89,7 +90,7 @@ private val quickLinkIconChoices: Map<String, ImageVector> = mapOf(
     "play" to Icons.Filled.PlayArrow
 )
 
-private const val DEFAULT_ICON_KEY = "link"
+internal const val DEFAULT_ICON_KEY = "link"
 
 fun quickLinkIcon(key: String?): ImageVector = quickLinkIconChoices[key] ?: Icons.Filled.Link
 
@@ -106,9 +107,9 @@ val quickLinkColorChoices: List<String> = listOf(
     "#FFFFFF"  // white
 )
 
-private val hexColorRegex = Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
+internal val hexColorRegex = Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
 
-private fun parseColorOrNull(colorHex: String): Color? {
+internal fun parseColorOrNull(colorHex: String): Color? {
     if (!hexColorRegex.matches(colorHex.trim())) return null
     return try {
         Color(android.graphics.Color.parseColor(colorHex.trim()))
@@ -118,12 +119,12 @@ private fun parseColorOrNull(colorHex: String): Color? {
 }
 
 fun quickLinkColor(colorHex: String?): Color {
-    if (colorHex.isNullOrBlank()) return Color(0x33FFFFFF)
-    return parseColorOrNull(colorHex) ?: Color(0x33FFFFFF)
+    if (colorHex.isNullOrBlank()) return AppColors.Divider
+    return parseColorOrNull(colorHex) ?: AppColors.Divider
 }
 
 fun iconTintFor(background: Color): Color =
-    if (background.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
+    if (background.luminance() > 0.5f) AppColors.Background else Color.White
 
 @Composable
 fun QuickLinkRow(link: QuickLink, onClick: () -> Unit) {
@@ -160,7 +161,7 @@ fun QuickLinkRow(link: QuickLink, onClick: () -> Unit) {
             )
             Text(
                 text = link.uri,
-                color = Color(0xFF94A3B8),
+                color = AppColors.TextMuted,
                 fontSize = 12.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -201,7 +202,7 @@ fun QuickLinksPanelOverlay(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0x88000000))
+                    .background(AppColors.Scrim)
                     .pointerInput(Unit) {
                         detectTapGestures(onTap = { onClose() })
                     }
@@ -248,7 +249,7 @@ private fun QuickLinksPanelContent(
             .fillMaxWidth()
             .fillMaxHeight(0.62f)
             .background(
-                Color(0xF20F172A),
+                AppColors.Panel,
                 RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             )
     } else {
@@ -258,7 +259,7 @@ private fun QuickLinksPanelContent(
             .fillMaxWidth(0.42f)
             .widthIn(max = 460.dp)
             .background(
-                Color(0xF20F172A),
+                AppColors.Panel,
                 RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
             )
     }
@@ -293,14 +294,14 @@ private fun QuickLinksPanelContent(
                 }
             }
 
-            HorizontalDivider(color = Color(0x33FFFFFF), thickness = 1.dp)
+            HorizontalDivider(color = AppColors.Divider, thickness = 1.dp)
 
             Spacer(modifier = Modifier.height(12.dp))
 
             if (links.isEmpty()) {
                 Text(
                     text = "No quick links configured. Add some in Settings → Quick Links.",
-                    color = Color(0xFF94A3B8),
+                    color = AppColors.TextMuted,
                     fontSize = 13.sp
                 )
             } else {
@@ -319,198 +320,3 @@ private fun QuickLinksPanelContent(
     }
 }
 
-@Composable
-fun QuickLinkEditDialog(
-    initial: QuickLink?,
-    onDismiss: () -> Unit,
-    onSave: (QuickLink) -> Unit
-) {
-    var nameInput by remember { mutableStateOf(initial?.name ?: "") }
-    var uriInput by remember { mutableStateOf(initial?.uri ?: "") }
-    var iconKey by remember { mutableStateOf(initial?.icon ?: DEFAULT_ICON_KEY) }
-    var selectedColor by remember { mutableStateOf(initial?.colorHex ?: "") }
-    var customColorInput by remember { mutableStateOf(initial?.colorHex ?: "") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        titleContentColor = Color.White,
-        textContentColor = Color(0xFFCBD5E1),
-        title = { Text(text = if (initial == null) "Add Quick Link" else "Edit Quick Link") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = nameInput,
-                    onValueChange = { nameInput = it },
-                    label = { Text("Display Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = dialogFieldColors()
-                )
-
-                OutlinedTextField(
-                    value = uriInput,
-                    onValueChange = { uriInput = it },
-                    label = { Text("URI") },
-                    placeholder = { Text("https://example.com or tel:+33612345678") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = dialogFieldColors()
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(quickLinkColor(selectedColor), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = quickLinkIcon(iconKey),
-                            contentDescription = null,
-                            tint = iconTintFor(quickLinkColor(selectedColor)),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Icon (optional)",
-                        color = Color(0xFF94A3B8),
-                        fontSize = 13.sp
-                    )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    quickLinkIconChoices.forEach { (key, vector) ->
-                        val isSelected = iconKey == key
-                        IconButton(
-                            onClick = { iconKey = key },
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(
-                                    if (isSelected) Color(0x3338BDF8) else Color.Transparent,
-                                    CircleShape
-                                )
-                        ) {
-                            Icon(
-                                imageVector = vector,
-                                contentDescription = key,
-                                tint = if (isSelected) Color(0xFF38BDF8) else Color(0xFF94A3B8),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    text = "Color (optional)",
-                    color = Color(0xFF94A3B8),
-                    fontSize = 13.sp
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // "No color" option: keeps the neutral translucent circle
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .border(
-                                width = if (selectedColor.isBlank()) 2.dp else 1.dp,
-                                color = if (selectedColor.isBlank()) Color(0xFF38BDF8) else Color(0x66FFFFFF),
-                                shape = CircleShape
-                            )
-                            .clickable {
-                                selectedColor = ""
-                                customColorInput = ""
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "No color",
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                    quickLinkColorChoices.forEach { hex ->
-                        val isSelected = selectedColor == hex
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) Color(0xFF38BDF8) else Color(0x33FFFFFF),
-                                    shape = CircleShape
-                                )
-                                .background(parseColorOrNull(hex) ?: Color.Transparent, CircleShape)
-                                .clickable {
-                                    selectedColor = hex
-                                    customColorInput = hex
-                                }
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = customColorInput,
-                    onValueChange = { input ->
-                        customColorInput = input
-                        val normalized = input.trim().uppercase()
-                        if (hexColorRegex.matches(normalized)) {
-                            selectedColor = normalized
-                        }
-                    },
-                    label = { Text("Custom color hex (e.g. #1A2B3C)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = dialogFieldColors()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = nameInput.isNotBlank() && uriInput.isNotBlank(),
-                onClick = {
-                    onSave(
-                        QuickLink(
-                            id = initial?.id ?: System.currentTimeMillis(),
-                            name = nameInput.trim(),
-                            uri = uriInput.trim(),
-                            icon = iconKey.ifBlank { null },
-                            colorHex = selectedColor.ifBlank { null }
-                        )
-                    )
-                }
-            ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-@Composable
-private fun dialogFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White,
-    focusedBorderColor = Color(0xFF38BDF8),
-    unfocusedBorderColor = Color(0xFF475569)
-)

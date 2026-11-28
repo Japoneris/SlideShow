@@ -24,10 +24,11 @@ object WeatherService {
     private const val TAG = "WeatherService"
 
     suspend fun fetchWeather(lat: Double, lon: Double): WeatherInfo? = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
             val urlString = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current_weather=true&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto"
             val url = URL(urlString)
-            val connection = url.openConnection() as HttpURLConnection
+            connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
             connection.connectTimeout = 5000
             connection.readTimeout = 5000
@@ -69,6 +70,8 @@ object WeatherService {
         } catch (e: Exception) {
             Log.e(TAG, "Exception during weather fetch", e)
             null
+        } finally {
+            connection?.disconnect()
         }
     }
 

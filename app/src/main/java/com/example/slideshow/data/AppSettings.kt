@@ -37,6 +37,7 @@ data class AppSettings(
     val isDateEnabled: Boolean = true,
     val dateFormat: String = "EEEE, d MMMM yyyy",
     val isQuickLinksEnabled: Boolean = true,
+    val isGeocodingEnabled: Boolean = false,
     val quickLinks: List<QuickLink> = emptyList(),
     val randomSeed: Long = 0L
 )

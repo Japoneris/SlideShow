@@ -1,5 +1,6 @@
 package com.example.slideshow.ui
 
+import com.example.slideshow.ui.theme.AppColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,7 +22,6 @@ import com.example.slideshow.data.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalTime
-import kotlin.random.Random
 
 enum class Screen {
     FRONTPAGE,
@@ -42,17 +42,30 @@ fun MainScreen(
     
     var isSleepModeActive by remember { mutableStateOf(false) }
     var tempOverrideSleepMode by remember { mutableStateOf(false) }
+    var pausedManually by rememberSaveable { mutableStateOf(false) }
+    var pausedByInfoPanel by remember { mutableStateOf(false) }
+
+    val playbackState = PlaybackState(
+        buildSet {
+            if (pausedManually) add(PauseReason.MANUAL)
+            if (pausedByInfoPanel) add(PauseReason.INFO_PANEL)
+            if (isSleepModeActive) add(PauseReason.SLEEP)
+        }
+    )
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     // Sorted/shuffled images based on sort order (randomSeed is regenerated on each
     // app start so RANDOM starts from a different image every launch)
     val sortedImages = remember(images, settings.sortOrder, settings.randomSeed) {
-        when (settings.sortOrder) {
-            SortOrder.NAME -> images.sortedBy { it.name }
-            SortOrder.DATE_ADDED, SortOrder.DATE_IMAGE -> images.sortedBy { it.dateModified }
-            SortOrder.RANDOM -> images.shuffled(Random(settings.randomSeed))
-        }
+        ImageSorter.sort(
+            images,
+            settings.sortOrder,
+            settings.randomSeed,
+            name = { it.name },
+            modified = { it.dateModified },
+            captured = { it.dateTaken }
+        )
     }
 
     // Current image index, preserved across screen switches and configuration changes
@@ -73,23 +86,32 @@ fun MainScreen(
         }
     }
 
-    // Refresh weather when settings change (city/lat/lon)
-    LaunchedEffect(settings.weatherLat, settings.weatherLon) {
-        isFetchingWeather = true
-        weatherInfo = WeatherService.fetchWeather(settings.weatherLat, settings.weatherLon)
-        isFetchingWeather = false
+    // Weather: one fetch at startup / when location or the enable flag changes,
+    // then one every 30 minutes. Unrelated settings edits do not restart it.
+    val weatherKey = settings.weatherRefreshKey()
+    LaunchedEffect(weatherKey) {
+        WeatherPoller(
+            fetch = { WeatherService.fetchWeather(weatherKey.lat, weatherKey.lon) }
+        ).run(
+            enabled = weatherKey.enabled,
+            onLoadingChange = { isFetchingWeather = it },
+            onResult = { weatherInfo = it }
+        )
     }
 
-    // Periodic weather updates (every 30 mins) and sleep mode checks (every second)
-    LaunchedEffect(settings, tempOverrideSleepMode) {
-        var elapsedSec = 0
+    // Sleep checks run every second and restart only when a sleep-related
+    // setting or the temporary override changes.
+    LaunchedEffect(
+        settings.isSleepScheduleEnabled,
+        settings.sleepStartHour,
+        settings.sleepStartMinute,
+        settings.sleepEndHour,
+        settings.sleepEndMinute,
+        tempOverrideSleepMode
+    ) {
         while (true) {
             checkSleepMode()
-            if (elapsedSec % 1800 == 0) {
-                weatherInfo = WeatherService.fetchWeather(settings.weatherLat, settings.weatherLon)
-            }
             delay(1000)
-            elapsedSec++
         }
     }
 
@@ -117,7 +139,7 @@ fun MainScreen(
         gesturesEnabled = false,
         drawerContent = {
             ModalDrawerSheet(
-                drawerContainerColor = Color(0xFF0F172A),
+                drawerContainerColor = AppColors.Background,
                 drawerContentColor = Color.White
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -126,9 +148,9 @@ fun MainScreen(
                     modifier = Modifier.padding(16.dp),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF38BDF8)
+                    color = AppColors.Accent
                 )
-                HorizontalDivider(color = Color(0x33FFFFFF))
+                HorizontalDivider(color = AppColors.Divider)
                 Spacer(modifier = Modifier.height(16.dp))
                 NavigationDrawerItem(
                     label = { Text("Dashboard") },
@@ -138,8 +160,8 @@ fun MainScreen(
                         coroutineScope.launch { drawerState.close() }
                     },
                     colors = NavigationDrawerItemDefaults.colors(
-                        selectedContainerColor = Color(0x3338BDF8),
-                        selectedTextColor = Color(0xFF38BDF8),
+                        selectedContainerColor = AppColors.Selected,
+                        selectedTextColor = AppColors.Accent,
                         unselectedTextColor = Color.White,
                         unselectedContainerColor = Color.Transparent
                     ),
@@ -154,8 +176,8 @@ fun MainScreen(
                         coroutineScope.launch { drawerState.close() }
                     },
                     colors = NavigationDrawerItemDefaults.colors(
-                        selectedContainerColor = Color(0x3338BDF8),
-                        selectedTextColor = Color(0xFF38BDF8),
+                        selectedContainerColor = AppColors.Selected,
+                        selectedTextColor = AppColors.Accent,
                         unselectedTextColor = Color.White,
                         unselectedContainerColor = Color.Transparent
                     ),
@@ -173,6 +195,10 @@ fun MainScreen(
                         currentImageIndex = currentImageIndex,
                         onPrevImage = onPrevImage,
                         onNextImage = onNextImage,
+                        isPlaying = playbackState.isPlaying,
+                        onTogglePlayback = { pausedManually = !pausedManually },
+                        onInfoPanelVisibilityChange = { pausedByInfoPanel = it },
+                        onResetIndex = { currentImageIndex = 0 },
                         weatherInfo = weatherInfo,
                         isFetchingWeather = isFetchingWeather,
                         onRefreshWeather = {
@@ -216,7 +242,7 @@ fun MainScreen(
             ) {
                 Text(
                     text = "[ Tablet in Scheduled Sleep Mode ]\nDouble tap screen to wake up",
-                    color = Color(0x33FFFFFF),
+                    color = AppColors.Divider,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(24.dp)
@@ -229,14 +255,11 @@ fun MainScreen(
 
 
 
-private fun isCurrentTimeInSleepSchedule(settings: AppSettings): Boolean {
-    if (!settings.isSleepScheduleEnabled) return false
-    val now = LocalTime.now()
-    val start = LocalTime.of(settings.sleepStartHour, settings.sleepStartMinute)
-    val end = LocalTime.of(settings.sleepEndHour, settings.sleepEndMinute)
-    return if (start.isBefore(end)) {
-        now.isAfter(start) && now.isBefore(end)
-    } else {
-        now.isAfter(start) || now.isBefore(end)
-    }
-}
+private fun isCurrentTimeInSleepSchedule(settings: AppSettings): Boolean = SleepSchedule.isActive(
+    now = LocalTime.now(),
+    enabled = settings.isSleepScheduleEnabled,
+    startHour = settings.sleepStartHour,
+    startMinute = settings.sleepStartMinute,
+    endHour = settings.sleepEndHour,
+    endMinute = settings.sleepEndMinute
+)

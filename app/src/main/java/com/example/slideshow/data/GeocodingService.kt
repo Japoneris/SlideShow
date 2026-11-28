@@ -16,10 +16,11 @@ object GeocodingService {
      * Returns null when offline or when no place name is found.
      */
     suspend fun reverseGeocode(lat: Double, lon: Double): String? = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
             val urlString = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$lat&longitude=$lon&localityLanguage=en"
             val url = URL(urlString)
-            val connection = url.openConnection() as HttpURLConnection
+            connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
             connection.connectTimeout = 5000
             connection.readTimeout = 5000
@@ -45,6 +46,8 @@ object GeocodingService {
         } catch (e: Exception) {
             Log.e(TAG, "Exception during reverse geocoding", e)
             null
+        } finally {
+            connection?.disconnect()
         }
     }
 }

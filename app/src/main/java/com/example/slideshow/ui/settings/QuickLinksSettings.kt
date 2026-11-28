@@ -1,0 +1,247 @@
+package com.example.slideshow.ui
+
+import com.example.slideshow.ui.theme.AppColors
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.slideshow.data.AppSettings
+import com.example.slideshow.data.CalendarService
+import com.example.slideshow.data.ImageFitMode
+import com.example.slideshow.data.QuickLink
+import com.example.slideshow.data.SortOrder
+
+
+@Composable
+internal fun QuickLinksSettingsScreen(
+    settings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    var editingLink by remember { mutableStateOf<QuickLink?>(null) }
+    var showLinkDialog by remember { mutableStateOf(false) }
+
+    SettingsScaffold(title = "Quick Links", onBack = onBack) {
+        SettingsSection(title = "Quick Links") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Enable Quick Links",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Show the quick links button on the dashboard to open the links panel",
+                        color = AppColors.TextMuted,
+                        fontSize = 12.sp
+                    )
+                }
+                Switch(
+                    checked = settings.isQuickLinksEnabled,
+                    onCheckedChange = { onSettingsChanged(settings.copy(isQuickLinksEnabled = it)) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = AppColors.Success
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        SettingsSection(title = "Manage Links") {
+            Text(
+                text = "Shortcuts shown in the quick links panel on the dashboard: websites (https://...), phone calls (tel:...) or apps.",
+                color = AppColors.TextMuted,
+                fontSize = 12.sp
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (settings.quickLinks.isEmpty()) {
+                Text(
+                    text = "No quick links yet",
+                    color = AppColors.TextMuted,
+                    fontSize = 13.sp
+                )
+            } else {
+                settings.quickLinks.forEachIndexed { index, link ->
+                    val circleColor = quickLinkColor(link.colorHex)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(circleColor, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = quickLinkIcon(link.icon),
+                                contentDescription = null,
+                                tint = iconTintFor(circleColor),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = link.name,
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = link.uri,
+                                color = AppColors.TextMuted,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                val reordered = settings.quickLinks.toMutableList()
+                                val moved = reordered[index]
+                                reordered[index] = reordered[index - 1]
+                                reordered[index - 1] = moved
+                                onSettingsChanged(settings.copy(quickLinks = reordered))
+                            },
+                            enabled = index > 0,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowUp,
+                                contentDescription = "Move Up",
+                                tint = Color.White
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                val reordered = settings.quickLinks.toMutableList()
+                                val moved = reordered[index]
+                                reordered[index] = reordered[index + 1]
+                                reordered[index + 1] = moved
+                                onSettingsChanged(settings.copy(quickLinks = reordered))
+                            },
+                            enabled = index < settings.quickLinks.size - 1,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowDown,
+                                contentDescription = "Move Down",
+                                tint = Color.White
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                editingLink = link
+                                showLinkDialog = true
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Edit",
+                                tint = Color.White
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                onSettingsChanged(
+                                    settings.copy(
+                                        quickLinks = settings.quickLinks.filterNot { it.id == link.id }
+                                    )
+                                )
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Delete",
+                                tint = AppColors.Danger
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = {
+                    editingLink = null
+                    showLinkDialog = true
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Add Quick Link")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+    }
+
+    if (showLinkDialog) {
+        QuickLinkEditDialog(
+            initial = editingLink,
+            onDismiss = { showLinkDialog = false },
+            onSave = { link ->
+                val updated = if (editingLink == null) {
+                    settings.quickLinks + link
+                } else {
+                    settings.quickLinks.map { if (it.id == link.id) link else it }
+                }
+                onSettingsChanged(settings.copy(quickLinks = updated))
+                showLinkDialog = false
+            }
+        )
+    }
+}
+
