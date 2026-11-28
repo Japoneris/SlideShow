@@ -44,3 +44,7 @@ The goal of the project is to provide an Android App allowing to slide show phot
 - synchting is the first app of choice.
 - Connecting through tailscale for long distance can be a good choice.
 
+# License
+
+Released under the MIT License. See [LICENSE](LICENSE) for the full text.
+
