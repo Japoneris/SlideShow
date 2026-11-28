@@ -19,5 +19,10 @@ class TimeInputTest {
         assertNull(TimeInput.parse("24:00"))
         assertNull(TimeInput.parse("12:60"))
         assertNull(TimeInput.parse("noon"))
+        assertNull(TimeInput.parse("ab:cd"))
+        assertNull(TimeInput.parse("12:cd"))
+        assertNull(TimeInput.parse("-1:00"))
+        assertNull(TimeInput.parse("00:-1"))
+        assertEquals(Pair(7, 5), TimeInput.parse(" 07:05 "))
     }
 }

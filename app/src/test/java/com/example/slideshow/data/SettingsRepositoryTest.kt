@@ -2,6 +2,7 @@ package com.example.slideshow.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SettingsRepositoryTest {
@@ -10,7 +11,7 @@ class SettingsRepositoryTest {
         private val values = mutableMapOf<String, Any?>()
 
         override fun getString(key: String, defaultValue: String?): String? =
-            values[key] as? String ?: defaultValue
+            if (key in values) values[key] as? String else defaultValue
 
         override fun getInt(key: String, defaultValue: Int): Int =
             values[key] as? Int ?: defaultValue
@@ -129,6 +130,23 @@ class SettingsRepositoryTest {
         assertEquals(emptyList<QuickLink>(), loaded.quickLinks)
         assertEquals("EEEE, d MMMM yyyy", loaded.dateFormat)
         assertEquals(123L, loaded.randomSeed)
+    }
+
+    @Test
+    fun nullStringValuesFallBackToDefaults() {
+        val defaults = AppSettings()
+        val store = InMemoryKeyValueStore()
+        store.putString("folder_uri", null)
+        store.putString("folder_path_text", null)
+        store.putString("weather_city", null)
+        store.putString("date_format", null)
+
+        val loaded = SettingsRepository.load(store, seedOverride = 7L)
+
+        assertNull(loaded.folderUri)
+        assertEquals(defaults.folderPathText, loaded.folderPathText)
+        assertEquals(defaults.weatherCity, loaded.weatherCity)
+        assertEquals(defaults.dateFormat, loaded.dateFormat)
     }
 
     @Test

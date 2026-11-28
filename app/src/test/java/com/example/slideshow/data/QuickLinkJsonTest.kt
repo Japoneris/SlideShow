@@ -23,6 +23,14 @@ class QuickLinkJsonTest {
     }
 
     @Test
+    fun blankJsonAndNonObjectEntriesAreHandled() {
+        val json = """["not-an-object", {"name":"Ok","uri":"https://example.org"}]"""
+
+        assertEquals(listOf(QuickLink(0L, "Ok", "https://example.org")), quickLinksFromJson(json))
+        assertTrue(quickLinksFromJson("   ").isEmpty())
+    }
+
+    @Test
     fun entriesWithoutNameOrUriAreSkipped() {
         val json = """[{"id":1,"name":"","uri":"https://x"},{"id":2,"name":"Ok","uri":""}]"""
 

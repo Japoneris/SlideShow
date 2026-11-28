@@ -47,6 +47,16 @@ class CalendarRangeTest {
     }
 
     @Test
+    fun previousAndNextAnchorsHandleDayAndWeek() {
+        val date = LocalDate.of(2026, 1, 15)
+
+        assertEquals(LocalDate.of(2026, 1, 14), CalendarRange.previousAnchor(date, CalendarViewMode.DAY))
+        assertEquals(LocalDate.of(2026, 1, 16), CalendarRange.nextAnchor(date, CalendarViewMode.DAY))
+        assertEquals(LocalDate.of(2026, 1, 8), CalendarRange.previousAnchor(date, CalendarViewMode.WEEK))
+        assertEquals(LocalDate.of(2026, 1, 22), CalendarRange.nextAnchor(date, CalendarViewMode.WEEK))
+    }
+
+    @Test
     fun eventDateUsesTheProvidedZone() {
         val millis = LocalDate.of(2026, 1, 15).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 

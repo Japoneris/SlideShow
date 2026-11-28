@@ -9,7 +9,8 @@ object ExifMetadata {
 
     /** Converts an EXIF DateTimeOriginal string to epoch millis, or null if unparseable. */
     fun parseCaptureDate(value: String?): Long? {
-        val text = value?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        val text = value?.trim()
+        if (text.isNullOrBlank()) return null
         return try {
             LocalDateTime.parse(text, FORMATTER)
                 .atZone(ZoneId.systemDefault())
@@ -34,7 +35,8 @@ object ExifMetadata {
     }
 
     fun parseGpsRational(rational: String?, ref: String?): Double? {
-        val parts = rational?.split(",")?.takeIf { it.size == 3 } ?: return null
+        val parts = rational?.split(",")
+        if (parts?.size != 3) return null
         val degrees = parts[0].trim().split("/").map { it.toDoubleOrNull() }
         val minutes = parts[1].trim().split("/").map { it.toDoubleOrNull() }
         val seconds = parts[2].trim().split("/").map { it.toDoubleOrNull() }
