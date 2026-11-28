@@ -32,3 +32,12 @@ New toggle that filters images based on current screen orientation:
 - Portrait screen → only portrait images
 - Disables the image display mode setting while active
 - Resets to the first image on rotation (does not preserve current image)
+
+### Polish in this build
+
+- Play/pause button next to the widget controls; manual pause survives info-panel and Settings navigation
+- Image display mode and orientation subsetting now persist across restarts
+- "Blurred Background" now actually blurs; DATE_IMAGE sorts by EXIF capture date
+- Weather fetches no longer repeat on unrelated settings changes; photo geocoding is opt-in
+- 33 JVM unit tests, split UI modules, centralized colors, documentation and manifest cleanup
+

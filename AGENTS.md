@@ -3,9 +3,10 @@
 ## Build & Run
 
 ```bash
-./gradlew assembleDebug     # debug APK → app/build/outputs/apk/debug/
-./gradlew installDebug      # build + adb install
-./gradlew lintDebug         # Android lint checks
+./gradlew assembleDebug          # debug APK → app/build/outputs/apk/debug/
+./gradlew installDebug           # build + adb install
+./gradlew testDebugUnitTest      # JVM unit tests
+./gradlew lintDebug              # Android lint checks
 ```
 
 Requires JDK 21, Android SDK (`sdk.dir` in `local.properties`).
@@ -13,8 +14,9 @@ Requires JDK 21, Android SDK (`sdk.dir` in `local.properties`).
 ## Stack
 
 - **Language:** Kotlin 1.9.23, **UI:** Jetpack Compose (BOM 2024.02.02), **Image loading:** Coil 2.6, **Async:** kotlinx-coroutines
-- **Weather:** raw `HttpURLConnection` → Open-Meteo API (free, no key), **Settings:** `SharedPreferences`
-- **Calendar:** read-only queries to `CalendarContract` (provider synced by external DAVx⁵ app), **Settings:** `SharedPreferences`
+- **Weather:** raw `HttpURLConnection` → Open-Meteo API (free, no key), **Settings:** `SharedPreferences` via `SettingsRepository`
+- **Calendar:** read-only queries to `CalendarContract` (provider synced by external DAVx⁵ app)
+- **Geocoding:** optional, opt-in BigDataCloud reverse geocode of photo GPS
 - **minSdk** 26, **targetSdk/compileSdk** 34, **Gradle** 8.7, **AGP** 8.3.2
 - No network libs (OkHttp/Retrofit)
 
@@ -22,46 +24,62 @@ Requires JDK 21, Android SDK (`sdk.dir` in `local.properties`).
 
 ```
 app/src/main/java/com/example/slideshow/
-├── MainActivity.kt        # entrypoint: SAF picker, settings load/save, image scan
+├── MainActivity.kt                # entrypoint: SAF picker, settings delegation, image scan
 ├── data/
-│   ├── AppSettings.kt     # data class + SortOrder enum (NAME, DATE_ADDED, DATE_IMAGE, RANDOM)
-│   ├── CalendarService.kt # READ_CALENDAR → CalendarContract.Instances → List<CalendarEvent>
-│   ├── ImageLoader.kt     # recursive SAF directory scan → List<ImageItem>
-│   └── WeatherService.kt  # Open-Meteo → WeatherInfo + 5-day forecast
+│   ├── AppSettings.kt             # settings data class + enums (SortOrder, ImageFitMode)
+│   ├── SettingsRepository.kt      # single SharedPreferences mapping + store adapters
+│   ├── ImageLoader.kt             # recursive SAF scan → List<ImageItem> (incl. EXIF capture date)
+│   ├── WeatherService.kt          # Open-Meteo → WeatherInfo + forecast
+│   ├── WeatherPoller.kt           # testable fetch/refresh scheduling
+│   ├── CalendarService.kt         # CalendarContract.Instances → events
+│   ├── CalendarRange.kt           # pure calendar date math + CalendarViewMode
+│   ├── ExifMetadata.kt            # EXIF date / rational / GPS parsing
+│   ├── ImageSorter.kt             # pure sort orders (NAME, DATE_ADDED, DATE_IMAGE, RANDOM)
+│   ├── ImagePresentation.kt       # settings → crop / fit / blurred presentation
+│   ├── PlaybackState.kt           # independent pause reasons (manual, info panel, sleep)
+│   ├── SleepSchedule.kt           # pure sleep-window check
+│   ├── QuickLink.kt / TimeInput.kt / GeocodingService.kt
+│   └── ...                        # small pure helpers and value types
 └── ui/
-    ├── MainScreen.kt      # router (FRONTPAGE/SETTINGS) + drawer + sleep overlay
-    ├── FrontpageView.kt   # slideshow+dashboard: auto-advance + clock/weather/calendar + controls
-    └── SettingsView.kt    # folder, interval, sort, weather, sleep, datetime config
+    ├── MainScreen.kt              # router (FRONTPAGE/SETTINGS), drawer, sleep overlay, playback state
+    ├── FrontpageView.kt           # slideshow shell + gesture handling
+    ├── DashboardOverlay.kt        # clock/date and widget/info/play controls
+    ├── MainScreen.kt              # also owns weather refresh key and currentImageIndex
+    ├── widgets/                   # WeatherWidget, CalendarWidget, CalendarViews
+    ├── panels/                    # ImageInfoPanel, EventDetailsPanel
+    ├── quicklinks/                # QuickLinkComponents, QuickLinkEditDialog
+    ├── settings/                  # SettingsView router + one file per sub-screen
+    └── theme/AppColors.kt         # single palette for hardcoded colors
 ```
 
 ## Architecture
 
-- `MainActivity` stores settings + image list as `mutableStateOf`; passes them to `MainScreen`
-- `MainScreen` sorts/shuffles images based on `settings.sortOrder` (with fresh `Random.nextLong()` seed each app start for RANDOM — regenerated in `loadSettings()` on every `onCreate`, not persisted; menu open/close keeps current order and index)
-- `currentImageIndex` lives in `MainScreen` (not `FrontpageView`) so it persists across screen switches
-- `FrontpageView` receives `currentImageIndex`, `onPrevImage`, `onNextImage` as parameters
-- Dashboard top bar (menu, clock/date, calendar/weather/info buttons) is always visible over the slideshow; no tap needed to reveal buttons
-- Tap on empty screen hides any open widgets; horizontal swipe (beyond touch slop) navigates prev/next
-- Slideshow auto-advances always; paused only while the info panel is open
-- Calendar: `CalendarService` queries `CalendarContract.Instances` (recurring events pre-expanded) with `ContentUris.appendId` range; permission requested at runtime (`READ_CALENDAR`); sync itself is done by DAVx⁵ (external, F-Droid) against self-hosted CalDAV (Nextcloud/Radicale/Baïkal)
-- Calendar widget: tapping a day (month/week view) drills down into the day view (back arrow returns to the previous view); tapping an event opens a details panel (bottom in portrait, left in landscape, like the image info panel); `CalendarEvent` carries description/organizer/availability for the details panel
-- Calendar card: 460dp tall (portrait and landscape) with fixed 42dp day cells so 6-row months are never squeezed; landscape widgets align to the left edge (not centered) so they don't block the photo
-- Drawer opens only via hamburger (`gesturesEnabled = false`); no edge swipe
-- Sleep mode: software black overlay with double-tap override — not real device sleep
-- Icons: only adaptive icons defined (`mipmap-anydpi-v26/`), no legacy densities
+- `MainActivity` stores settings + images as `mutableStateOf` and delegates all preference reads/writes to `SettingsRepository`
+- `MainScreen` sorts via `ImageSorter`, owns `currentImageIndex`, sleep overlay, playback state and the weather refresh key; `WeatherPoller` does one fetch at startup / location change and then every 30 minutes
+- `FrontpageView` hosts the image, gestures and dashboard; widgets and panels live under `ui/widgets/` and `ui/panels/`
+- Auto-advance is blocked by any active `PauseReason`; a manual pause survives opening/closing the info panel and screen switches
+- Settings UI is a router with sub-screens; text fields commit on blur / IME done via `CommittedTextField`, toggles save immediately
+- Dashboard top bar (menu, clock/date, play/pause, calendar/weather/links/info buttons) is always visible; tap on empty screen hides widgets; horizontal swipe navigates
+- Calendar: `CalendarService` queries `CalendarContract.Instances` with `ContentUris.appendId`; DAVx⁵ performs the CalDAV sync; day/week/month drill-down and event details panels are in `ui/widgets/`
+- Photo metadata: EXIF capture date is read during the SAF scan and used for DATE_IMAGE sorting; GPS location names are only resolved when `isGeocodingEnabled` is on
+- Sleep mode is a software black overlay with double-tap override, not real device sleep
+- Drawer opens only via hamburger (`gesturesEnabled = false`)
 
 ## Key gotchas
 
-- `formatDate()`: `LocalDate` cannot format `HH:mm` (throws `UnsupportedTemporalTypeException`). Use `Instant.ofEpochMilli().atZone().toLocalDateTime()` instead.
-- When adding a new setting field: update `AppSettings`, `loadSettings()` (SharedPreferences read), `saveSettings()` (SharedPreferences write), and `SettingsView` UI.
+- `formatDate()`: use `Instant.ofEpochMilli().atZone().toLocalDateTime()` — `LocalDate` cannot format `HH:mm`.
+- When adding a setting field, update `AppSettings`, **both** `load()` and `save()` in `SettingsRepository`, and the relevant `ui/settings/` screen. Missing one of these silently drops the setting.
+- `Modifier.blur` is a no-op below Android 12 (RenderEffect limitation).
+- Weather fetch keys are `(lat, lon, enabled)` only; adding a whole `settings` object as a `LaunchedEffect` key caused repeated fetches.
 
 ## Versioning
 
-- `versionCode` and `versionName` in `app/build.gradle.kts`
-- APK → `versions/apk/app_v<N>.apk`, changelog → `versions/changelog/app_v<N>.md`. Write the changelog when you are done with the build.
-- When build is done, copy the latest apk to `versions/apk/app_v<N>.apk`.
-- Known issues go in `versions/problems/app_<N>.md`. This is written by the user, the feedback about current bugs and new feature to develop.
+- `versionCode` / `versionName` in `app/build.gradle.kts`
+- APK → `versions/apk/app_v<N>.apk`, changelog → `versions/changelog/app_v<N>.md`; the `v<N>` file naming follows the release numbering, which is independent of `versionCode`
+- Known issues / next features → `versions/problems/app_<N>.md` (written by the user)
+- Build outputs are gitignored; copy the APK manually after a release build
 
 ## Testing
 
-No tests written — JUnit 4 + Compose UI test deps declared but unused.
+- `./gradlew testDebugUnitTest` — 33 JVM unit tests covering settings persistence, scheduling, sorting, calendar math, EXIF parsing, playback state and JSON round-trips
+- JUnit 4 + `org.json:json` on the test classpath; no Compose UI tests yet

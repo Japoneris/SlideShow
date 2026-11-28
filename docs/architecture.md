@@ -1,98 +1,74 @@
 # SlideShow — Architecture
 
 Android wall-tablet slideshow app (Kotlin 1.9.23, Jetpack Compose, minSdk 26).
-Single-activity app: one entry point owns the state, a small UI layer renders it,
-and stateless data services fetch from Android providers and free HTTP APIs.
+Single activity, Compose UI split by concern, and small stateless data services.
 
 ## Layered overview
 
 ```
-┌──────────────────────────────────────────────────────────────────────┐
-│ Activity layer                                                       │
-├──────────────────────────────────────────────────────────────────────┤
-│ MainActivity — entrypoint & single source of truth                   │
-│   · settingsState / imagesState as mutableStateOf                    │
-│   · SAF folder picker, settings load/save, image scan                │
-│   · fresh Random seed every app start (RANDOM order)                 │
-├──────────────────────────────────────────────────────────────────────┤
-│ UI layer — ui/ (Jetpack Compose)                                     │
-├──────────────────────────────────────────────────────────────────────┤
-│ MainScreen      router (FRONTPAGE / SETTINGS), drawer, sleep         │
-│ FrontpageView   slideshow + dashboard + widgets + panels             │
-│ SettingsView    configuration UI (edits flow up to the activity)     │
-├──────────────────────────────────────────────────────────────────────┤
-│ Data layer — data/ (stateless Kotlin objects, read-only)             │
-├──────────────────────────────────────────────────────────────────────┤
-│ ImageLoader       recursive SAF scan → List<ImageItem>               │
-│ CalendarService   CalendarContract.Instances → events                │
-│ WeatherService    Open-Meteo → WeatherInfo + 5-day forecast          │
-│ GeocodingService  BigDataCloud → place name (reverse geocode)        │
-├──────────────────────────────────────────────────────────────────────┤
-│ Platform / external                                                  │
-├──────────────────────────────────────────────────────────────────────┤
-│ SAF DocumentsProvider · CalendarContract (DAVx⁵-synced)              │
-│ SharedPreferences · api.open-meteo.com · api.bigdatacloud.net        │
-└──────────────────────────────────────────────────────────────────────┘
+Activity   MainActivity — settingsState/imagesState, SAF picker, SettingsRepository, image scan
+UI         MainScreen  — router, drawer, sleep overlay, playback state, weather key
+           FrontpageView + DashboardOverlay — slideshow shell, gestures, controls
+           ui/widgets/ (WeatherWidget, CalendarWidget, CalendarViews)
+           ui/panels/  (ImageInfoPanel, EventDetailsPanel)
+           ui/settings/ (router + per-subscreen files), ui/theme/AppColors.kt
+Data       SettingsRepository / SharedPreferences adapters
+           ImageLoader, WeatherService, WeatherPoller, CalendarService, CalendarRange
+           ExifMetadata, ImageSorter, ImagePresentation, SleepSchedule, PlaybackState
+Platform   SAF DocumentsProvider · CalendarContract (DAVx⁵-synced) · Open-Meteo · BigDataCloud (opt-in)
 ```
 
-## Component graph (who calls whom)
+## Component graph
 
 ```mermaid
 flowchart LR
-    MA["MainActivity (root package)<br/>entrypoint · owns settingsState + imagesState<br/>SAF picker · settings load/save · image scan"]
+    MA["MainActivity<br/>SAF picker · settings state · image scan"]
 
     subgraph ui["ui/ — Jetpack Compose"]
-        MS["MainScreen<br/>router FRONTPAGE/SETTINGS · drawer · sleep overlay<br/>sort/shuffle · owns currentImageIndex · weather fetch"]
-        FV["FrontpageView<br/>slideshow + dashboard: clock/weather/calendar widgets<br/>image info panel · calendar drill-down"]
-        SV["SettingsView<br/>folder · interval · sort · weather · sleep · datetime"]
+        MS["MainScreen<br/>router · drawer · sleep · playback · weather key"]
+        FV["FrontpageView / DashboardOverlay<br/>image · gestures · controls"]
+        W["widgets/<br/>weather + calendar"]
+        P["panels/<br/>image info + event details"]
+        SV["settings/<br/>sub-screens + CommittedTextField"]
     end
 
-    subgraph data["data/ — stateless services (read-only)"]
-        IL["ImageLoader"]
-        CS["CalendarService"]
-        WS["WeatherService"]
-        GS["GeocodingService"]
-        AS["AppSettings + SortOrder"]
+    subgraph data["data/ — pure logic + I/O services"]
+        SR["SettingsRepository"]
+        IL["ImageLoader / ExifMetadata / ImageSorter"]
+        WS["WeatherService / WeatherPoller"]
+        CS["CalendarService / CalendarRange"]
+        PS["PlaybackState / SleepSchedule / ImagePresentation"]
     end
 
-    COIL["Coil 2.6"]
     SP[("SharedPreferences")]
+    COIL["Coil 2.6"]
 
-    MA -->|passes settings + images| MS
-    MS --> FV
-    MS --> SV
-    SV -->|onSettingsChanged| MA
+    MA -->|settings + images| MS
+    MA -->|load/save| SR --> SP
     MA -->|scanDirectory, IO| IL
-    MS -->|fetchWeather, IO| WS
-    FV -->|queryEvents, IO| CS
-    FV -->|getWeatherDescription| WS
-    FV -->|reverseGeocode, IO| GS
-    FV -->|AsyncImage| COIL
-    SV -->|hasReadPermission| CS
-    MS -.->|reads| AS
-    FV -.->|reads| AS
-    SV -->|edits/copies| AS
-    MA -.->|load/save| SP
+    MS --> FV
+    MS -->|fetch/refresh| WS
+    MS -->|pause reasons| PS
+    FV --> W
+    FV --> P
+    FV --> COIL
+    SV -->|onSettingsChanged| MA
+    W -->|queryEvents, IO| CS
+    P -->|optional reverse geocode| GS["GeocodingService"]
 ```
 
-## Runtime data flows
+## Runtime flows
 
 ```
-Images    SAF picker → MainActivity.scanImages (IO) → ImageLoader → imagesState
-          → MainScreen sort/shuffle (fresh seed per app start) → FrontpageView (Coil)
-
-Weather   settings change / 30-min timer / manual refresh → MainScreen
-          → WeatherService (IO) → weatherInfo → widget (current + forecast)
-
-Calendar  CalendarWidgetCard → runtime permission → CalendarService (IO)
-          → CalendarContract.Instances (provider synced by DAVx⁵)
+Images    SAF picker → MainActivity → ImageLoader (dimensions + EXIF date) → ImageSorter → Coil
+Weather   WeatherRefreshKey(lat, lon, enabled) → WeatherPoller → WeatherService → widget
+          Manual refresh uses the same service; unrelated settings changes do not refetch.
+Calendar  CalendarWidgetCard → permission → CalendarRange.queryRange → CalendarService
           → day/week/month views → tap day → day view → tap event → details panel
-
-Settings  SettingsView → onSettingsChanged → MainActivity → settingsState
-          → persisted to SharedPreferences
-
-EXIF/GPS  info panel open → loadImageMetadata (IO)
-          → ExifInterface (+ GeocodingService for GPS) → panel rows
+Settings  settings sub-screen → onSettingsChanged → MainActivity → SettingsRepository → prefs
+          Text fields commit on blur/IME done; toggles commit immediately.
+EXIF/GPS  info panel → loadImageMetadata (IO) → ExifMetadata; GeocodingService only if opted in
+Playback  PauseReason set (manual / info panel / sleep) → isPlaying → auto-advance timer
 ```
 
 ## UI navigation
@@ -100,36 +76,28 @@ EXIF/GPS  info panel open → loadImageMetadata (IO)
 ```mermaid
 stateDiagram-v2
     [*] --> Frontpage
-    Frontpage --> Settings: hamburger → drawer
+    Frontpage --> Settings: hamburger → drawer → Settings
     Settings --> Frontpage: back arrow
+    Frontpage --> Frontpage: swipe prev/next · play/pause · info/widget panels
     Frontpage --> SleepOverlay: sleep schedule active
     SleepOverlay --> Frontpage: double-tap (1 h override)
-    Frontpage --> Frontpage: swipe prev/next · auto-advance
 ```
 
-Calendar widget drill-down (inside `CalendarWidgetCard`):
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    Month --> Day: tap day
-    Week --> Day: tap day
-    Day --> Month: back arrow (remembers origin)
-    Day --> Week: back arrow (remembers origin)
-    Day --> EventDetails: tap event
-    EventDetails --> Day: close · scrim tap · system back
-```
+Calendar drill-down: Month/Week → Day (tap day) → EventDetails (tap event); back arrow returns to the originating view.
 
 ## State ownership & threading
 
 | State | Owner | Notes |
 |---|---|---|
-| `settingsState` | `MainActivity` | persisted to SharedPreferences on every change |
-| `imagesState` | `MainActivity` | replaced by folder scans (Dispatchers.IO) |
-| `currentImageIndex` | `MainScreen` | survives FRONTPAGE/SETTINGS switches; reset to 0 when the sort order changes |
-| widget/panel state (`showWeatherWidget`, `showCalendarWidget`, `selectedCalendarEvent`, `showInfoPanel`, …) | `FrontpageView` | widget-local; hidden by tap on empty screen |
-| calendar view mode / anchor / drill-down | `CalendarWidgetCard` | `rememberSaveable` |
+| `settingsState`, `imagesState` | `MainActivity` | settings persisted through `SettingsRepository` |
+| `currentImageIndex` | `MainScreen` | survives screen switches; reset when the list shrinks or orientation subsetting changes |
+| playback pause reasons | `MainScreen` (`pausedManually` saved) | manual, info-panel and sleep reasons compose independently |
+| weather info / loading | `MainScreen` | driven by `WeatherPoller` in `LaunchedEffect(weatherKey)` |
+| widget/panel visibility | `FrontpageView` | hidden by tap on empty screen |
+| calendar view mode / anchor | `CalendarWidgetCard` | `rememberSaveable` |
 
-All network and provider I/O runs on `Dispatchers.IO` (`WeatherService`, `GeocodingService`,
-`ImageLoader`, `CalendarService` queries); results are posted back to the main thread via
-coroutines/Compose state. Image bitmaps are decoded and cached by Coil, off the main thread.
+All network and provider I/O runs on `Dispatchers.IO`; results are posted to Compose state on the main thread. Bitmaps are decoded and cached by Coil.
+
+## Testing
+
+`./gradlew testDebugUnitTest` runs JVM unit tests for settings codec, scheduling, sorting, calendar math, EXIF parsing, JSON and playback logic. UI behaviour is verified by compilation, lint and manual use; Compose UI tests are not set up yet.
