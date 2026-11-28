@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.example.slideshow"
+    namespace = "io.github.japoneris.slideshow"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.slideshow"
+        applicationId = "io.github.japoneris.slideshow"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 16
+        versionName = "0.0.16"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

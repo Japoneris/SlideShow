@@ -1,4 +1,4 @@
-# v1.8 (v16)
+# v0.0.16 (versionCode 16)
 
 ## Bug fixes
 
