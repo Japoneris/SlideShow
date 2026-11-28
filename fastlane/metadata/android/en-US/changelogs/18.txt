@@ -1,6 +1,6 @@
 v0.0.18
 
-- Add F-Droid Fastlane metadata and an fdroiddata build recipe.
-- Document both optional network services and confirm that no AntiFeatures are required.
-- Verify reproducible builds for release 18.
-- No change to slideshow behaviour.
+- Add F-Droid metadata and build recipe; document optional network services.
+- Add a first-run and empty-folder setup screen with folder picker.
+- Cache image metadata and geocoding results; cancel obsolete scans.
+- Use one weather poller for automatic and manual refreshes.

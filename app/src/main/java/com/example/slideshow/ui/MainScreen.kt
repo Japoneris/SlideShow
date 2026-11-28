@@ -32,12 +32,15 @@ enum class Screen {
 fun MainScreen(
     settings: AppSettings,
     images: List<ImageItem>,
+    isScanning: Boolean,
+    setupMessage: String?,
     onSettingsChanged: (AppSettings) -> Unit,
     onPickFolder: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(Screen.FRONTPAGE) }
     var weatherInfo by remember { mutableStateOf<WeatherInfo?>(null) }
     var isFetchingWeather by remember { mutableStateOf(false) }
+    var weatherRefreshGeneration by remember { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
     
     var isSleepModeActive by remember { mutableStateOf(false) }
@@ -87,9 +90,10 @@ fun MainScreen(
     }
 
     // Weather: one fetch at startup / when location or the enable flag changes,
-    // then one every 30 minutes. Unrelated settings edits do not restart it.
+    // then one every 30 minutes. A manual refresh restarts this single poller,
+    // so no second concurrent fetch path exists.
     val weatherKey = settings.weatherRefreshKey()
-    LaunchedEffect(weatherKey) {
+    LaunchedEffect(weatherKey, weatherRefreshGeneration) {
         WeatherPoller(
             fetch = { WeatherService.fetchWeather(weatherKey.lat, weatherKey.lon) }
         ).run(
@@ -132,6 +136,22 @@ fun MainScreen(
         if (sortedImages.isNotEmpty()) {
             currentImageIndex = (currentImageIndex + 1) % sortedImages.size
         }
+    }
+
+    // First-run and empty-folder screen. Settings remain reachable so the user
+    // can fix the folder or other configuration from here.
+    if (images.isEmpty() && currentScreen == Screen.FRONTPAGE) {
+        SetupScreen(
+            notice = SetupScreenText.notice(
+                isScanning = isScanning,
+                hasFolder = settings.folderUri != null,
+                imageCount = images.size,
+                errorMessage = setupMessage
+            ),
+            onPickFolder = onPickFolder,
+            onOpenSettings = { currentScreen = Screen.SETTINGS }
+        )
+        return
     }
 
     ModalNavigationDrawer(
@@ -201,13 +221,7 @@ fun MainScreen(
                         onResetIndex = { currentImageIndex = 0 },
                         weatherInfo = weatherInfo,
                         isFetchingWeather = isFetchingWeather,
-                        onRefreshWeather = {
-                            coroutineScope.launch {
-                                isFetchingWeather = true
-                                weatherInfo = WeatherService.fetchWeather(settings.weatherLat, settings.weatherLon)
-                                isFetchingWeather = false
-                            }
-                        },
+                        onRefreshWeather = { weatherRefreshGeneration++ },
                         onMenuClick = { coroutineScope.launch { drawerState.open() } }
                     )
                 }

@@ -28,24 +28,38 @@ object ImageLoader {
             contentResolver.openInputStream(uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, options)
             }
-            return Pair(options.outWidth ?: 0, options.outHeight ?: 0)
+            return Pair(options.outWidth, options.outHeight)
         } catch (e: Exception) {
             Log.e(TAG, "Error loading image dimensions for $uri", e)
             return Pair(0, 0)
         }
     }
 
-    private fun loadCaptureDate(contentResolver: ContentResolver, uri: Uri): Long {
+    private fun loadMetadata(contentResolver: ContentResolver, uri: Uri): ImageMetadata {
+        var width = 0
+        var height = 0
+        var dateTaken = 0L
+
         try {
             contentResolver.openInputStream(uri)?.use { stream ->
-                return ExifMetadata.parseCaptureDate(
-                    ExifInterface(stream).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                val exif = ExifInterface(stream)
+                dateTaken = ExifMetadata.parseCaptureDate(
+                    exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
                 ) ?: 0L
+                width = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
+                height = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error reading capture date for $uri", e)
+            Log.e(TAG, "Error reading image metadata for $uri", e)
         }
-        return 0L
+
+        if (width <= 0 || height <= 0) {
+            val fallback = loadImageDimensions(contentResolver, uri)
+            width = fallback.first
+            height = fallback.second
+        }
+
+        return ImageMetadata(width, height, dateTaken)
     }
 
     fun scanDirectory(context: Context, rootUri: Uri): List<ImageItem> {
@@ -104,17 +118,21 @@ object ImageLoader {
                                displayName.endsWith(".png", ignoreCase = true) || 
                                displayName.endsWith(".webp", ignoreCase = true)) {
                         val fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
-                        val (width, height) = loadImageDimensions(contentResolver, fileUri)
+                        val cacheKey = ImageMetadataCache.key(fileUri.toString(), fileSize, dateModified)
+                        val metadata = ImageMetadataCache.get(cacheKey)
+                            ?: loadMetadata(contentResolver, fileUri).also {
+                                ImageMetadataCache.put(cacheKey, it)
+                            }
                         outList.add(
                             ImageItem(
                                 uri = fileUri,
                                 name = displayName,
                                 collectionName = collectionName,
                                 dateModified = dateModified,
-                                dateTaken = loadCaptureDate(contentResolver, fileUri),
+                                dateTaken = metadata.dateTaken,
                                 fileSize = fileSize,
-                                width = width,
-                                height = height
+                                width = metadata.width,
+                                height = metadata.height
                             )
                         )
                     }

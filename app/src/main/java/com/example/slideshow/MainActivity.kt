@@ -21,6 +21,8 @@ import com.example.slideshow.data.SettingsRepository
 import com.example.slideshow.data.SharedPreferencesSettingsStore
 import com.example.slideshow.ui.MainScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -33,6 +35,9 @@ class MainActivity : ComponentActivity() {
 
     private var settingsState by mutableStateOf(AppSettings())
     private var imagesState by mutableStateOf<List<ImageItem>>(emptyList())
+    private var isScanningState by mutableStateOf(false)
+    private var setupMessageState by mutableStateOf<String?>(null)
+    private var scanJob: Job? = null
 
     private val settingsStore by lazy {
         SharedPreferencesSettingsStore(
@@ -59,10 +64,12 @@ class MainActivity : ComponentActivity() {
                     folderUri = uri,
                     folderPathText = folderDisplay
                 )
+                setupMessageState = null
                 saveSettings()
                 scanImages()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to take persistable URI permission or parse folder name", e)
+                setupMessageState = "Could not access that folder. Please choose another one."
             }
         }
     }
@@ -88,6 +95,8 @@ class MainActivity : ComponentActivity() {
                     MainScreen(
                         settings = settingsState,
                         images = imagesState,
+                        isScanning = isScanningState,
+                        setupMessage = setupMessageState,
                         onSettingsChanged = { updatedSettings ->
                             settingsState = updatedSettings
                             saveSettings()
@@ -102,11 +111,32 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scanImages() {
-        val uri = settingsState.folderUri ?: return
-        lifecycleScope.launch(Dispatchers.IO) {
-            val list = ImageLoader.scanDirectory(this@MainActivity, uri)
+        val uri = settingsState.folderUri
+        scanJob?.cancel()
+
+        if (uri == null) {
+            isScanningState = false
+            return
+        }
+
+        isScanningState = true
+        setupMessageState = null
+        scanJob = lifecycleScope.launch(Dispatchers.IO) {
+            val list = try {
+                ImageLoader.scanDirectory(this@MainActivity, uri)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error scanning directory", e)
+                emptyList()
+            }
+            if (!isActive) return@launch
             withContext(Dispatchers.Main) {
+                isScanningState = false
                 imagesState = list
+                setupMessageState = if (list.isEmpty()) {
+                    "No images were found in the selected folder."
+                } else {
+                    null
+                }
                 Log.d(TAG, "Scanned ${list.size} images from directory.")
             }
         }

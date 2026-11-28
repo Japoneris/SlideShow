@@ -43,6 +43,7 @@ For all these reason, I decided to build a better app. This can run in a very ch
 - Calendar widget backed by the Android calendar provider, intended for DAVx⁵-synced CalDAV calendars; day, week and month views with event details.
 - Quick links panel for user-defined shortcuts such as web pages or `tel:` links.
 - Tapping the empty screen hides the widgets; the play/pause button stays next to the widget buttons.
+- First-run and empty-folder setup screen with a folder picker and a settings shortcut.
 
 ### Tablet behaviour
 
