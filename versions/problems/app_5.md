@@ -1,2 +1,0 @@
-- Icon for the file is not consistant with icon of the app (when installed)
-- Still crashing: Unsupported Field HourOfDay

@@ -1,4 +1,0 @@
-- Lorsqu'une image est défilé automatiquement, l'image est mal cadré (le bord de l'image se retrouve au milieu de l'écran), ce qui fait qu'on ne voit que 50% de l'image.
-- Le calendrier n'est pas superposé à l'image. Il est sur un espace vide au dessus. On aimerait qu'il soit superposé à l'image dans un coin.
-- Sur un smartphone, le calendrier est "petit". Il serait mieux de pouvoir le désactiver à la demande, avec une simple option dans le menu.
-- Le menu est difficile d'accès sur smartphone. En effet, il n'est visible que lorsque le téléphone est en mode paysage. Le menu doit pouvoir apparaitre soit avec un button "hamberger" soit en tirant le bord gauche de l'écran vers la droite. (mais cela peut être conflictuel avec les gestures pour changer d'image.)

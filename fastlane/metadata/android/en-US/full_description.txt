@@ -1,0 +1,26 @@
+SlideShow turns a tablet into a simple, always-on photo frame. Choose a folder of photos and let them cycle on the screen while a small dashboard keeps the time, date, weather and agenda visible.
+
+Features:
+- Recursive photo folder selection through the Android document picker (SAF)
+- Adjustable interval (15 s, 30 s or custom), play/pause and swipe navigation
+- Sort by name, date added, EXIF capture date or random
+- Crop, black-border and blurred-background display modes
+- Orientation filter for landscape and portrait screens
+- Image info panel with resolution, file size, dates and EXIF/GPS details
+- Clock, date, Open-Meteo weather and daily forecast
+- Calendar widget for DAVx5-synced CalDAV calendars, with day, week and month views
+- Quick links to websites, phone numbers or apps
+- Daily sleep schedule with a software overlay and double-tap override
+- Screen kept on while the slideshow runs
+
+Privacy and network:
+The slideshow works offline and needs no account. There are no analytics, adverts, Firebase, Google Play Services, crash reports or trackers.
+
+Optional weather is fetched from https://api.open-meteo.com when the weather widget is enabled. It sends only the configured latitude and longitude.
+
+Optional GPS reverse geocoding sends photo coordinates to https://api.bigdatacloud.net only after "Photo Location" is enabled in Settings. It is off by default.
+
+The app reads the Android calendar provider read-only; sync is performed separately by DAVx5. Quick links are opened only when the user taps them.
+
+License: MIT
+Source: https://github.com/Japoneris/SlideShow

@@ -1,0 +1,6 @@
+v0.0.18
+
+- Add F-Droid Fastlane metadata and an fdroiddata build recipe.
+- Document both optional network services and confirm that no AntiFeatures are required.
+- Verify reproducible builds for release 18.
+- No change to slideshow behaviour.

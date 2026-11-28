@@ -74,12 +74,12 @@ app/src/main/java/com/example/slideshow/
 
 ## Versioning
 
-- The trailing number N in the legacy `app_vN` release files is the single source of truth: `versionCode = N`, `versionName = "0.0.N"`, git tag `v0.0.N`. Example: 16 → versionCode 16, versionName 0.0.16, tag v0.0.16.
-- Canonical release artifacts are `versions/apk/app.<versionName>.apk` and `versions/changelog/app.<versionName>.md` (e.g. `app.0.0.16.apk` and `app.0.0.16.md`). Legacy `app_vN.*` names are historical only; do not create new files with that pattern.
-- Do not introduce a parallel version scheme (for example 1.8). Every metadata, changelog or build-file edit must keep `versionCode = N` and `versionName = 0.0.N` aligned with the release number. F-Droid builds from tags and versionCode drives updates, so a second scheme causes metadata drift.
+- The trailing number N in release files is the single source of truth: `versionCode = N`, `versionName = "0.0.N"`, git tag `v0.0.N`. Example: 18 → versionCode 18, versionName 0.0.18, tag v0.0.18.
+- Changelogs are tracked at the repository root in `changelog/app.<versionName>.md` (e.g. `changelog/app.0.0.18.md`). Legacy `app_vN.md` files there are historical only; do not create new files with that pattern.
+- Do not introduce a parallel version scheme (for example 1.8). Every metadata, changelog or build-file edit must keep `versionCode = N` and `versionName = "0.0.N"` aligned with the release number. F-Droid builds from tags and versionCode drives updates, so a second scheme causes metadata drift.
 - Android `applicationId` and `namespace` are `io.github.japoneris.slideshow`. Kotlin source packages remain `com.example.slideshow.*`; that is legal, but the manifest activity is fully qualified (`com.example.slideshow.MainActivity`) because a relative name would resolve against the namespace. The published app ID is not the Kotlin package.
-- Known issues / next features → `versions/problems/app_<N>.md` (written by the user)
-- Build outputs are gitignored; copy the APK manually after a release build to the canonical `app.<versionName>.apk` path
+- The whole `versions/` tree is local-only and gitignored. It holds local APK artifacts under `versions/apk/` and the user's known-issues/next-feature notes under `versions/problems/app_<N>.md`.
+- Build outputs are gitignored; copy the APK manually after a release build to the local `versions/apk/app.<versionName>.apk` path.
 
 ## Testing
 

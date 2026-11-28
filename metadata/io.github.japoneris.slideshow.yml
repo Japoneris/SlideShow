@@ -1,0 +1,26 @@
+Categories:
+  - Multimedia
+License: MIT
+AuthorName: japoneris
+AuthorWebSite: https://github.com/Japoneris
+WebSite: https://github.com/Japoneris/SlideShow
+SourceCode: https://github.com/Japoneris/SlideShow
+IssueTracker: https://github.com/Japoneris/SlideShow/issues
+Changelog: https://github.com/Japoneris/SlideShow/blob/HEAD/changelog/app.0.0.18.md
+
+RepoType: git
+Repo: https://github.com/Japoneris/SlideShow
+
+Builds:
+  - versionName: 0.0.18
+    versionCode: 18
+    commit: v0.0.18
+    subdir: app
+    gradle:
+      - yes
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.0.18
+CurrentVersionCode: 18

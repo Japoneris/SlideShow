@@ -20,3 +20,6 @@ local.properties
 
 # APK
 *.apk
+
+# Local release artifacts and problem notes
+/versions/
