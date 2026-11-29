@@ -16,7 +16,7 @@ Official f-droid.org repository. A merge request will be opened in [fdroiddata](
 - Changelog: `changelog/app.0.0.18.md`
 - Network disclosure and anti-feature decision: `docs/network-disclosure.md`
 - Reproducibility: see `TODO/item-18-fdroid-reproducible-build.md`
-- Screenshots: pending, owned by the developer (not fabricated)
+- Screenshots: 14 real 10-inch captures in `fastlane/metadata/android/en-US/images/tenInchScreenshots/`; 7-inch captures still pending (TODO 15b). Re-tag or bump the release after adding them, since F-Droid reads metadata from the latest tag.
 
 ## Merge request title
 

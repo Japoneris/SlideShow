@@ -60,7 +60,19 @@ For all these reason, I decided to build a better app. This can run in a very ch
 
 ## Screenshots
 
-Screenshots will be added once they have been captured on a tablet.
+Device captures from a 10-inch tablet, downscaled for a quick preview:
+
+<p align="center">
+  <img src="docs/screenshots/frontpage-landscape.jpg" alt="Slideshow in landscape" width="420">
+  <img src="docs/screenshots/weather-landscape.jpg" alt="Weather widget" width="420">
+  <img src="docs/screenshots/agenda-landscape.jpg" alt="Calendar widget" width="420">
+</p>
+<p align="center">
+  <img src="docs/screenshots/frontpage-portrait.jpg" alt="Slideshow in portrait" width="260">
+</p>
+
+The full set used for F-Droid metadata is in
+`fastlane/metadata/android/en-US/images/tenInchScreenshots/`.
 
 ## Documentation
 
