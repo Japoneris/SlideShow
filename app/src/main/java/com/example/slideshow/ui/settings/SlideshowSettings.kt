@@ -64,7 +64,7 @@ internal fun SlideshowSettingsScreen(
     SettingsScaffold(title = "Slideshow Settings", onBack = onBack) {
         SettingsSection(title = "Photo Source Collections") {
             Text(
-                text = "Photos from all selected folders are combined. Duplicates in overlapping folders are shown only once.",
+                text = "Photos from all selected folders are combined. Duplicates in overlapping folders are shown only once. WebDAV mounts from DAVx⁵ and other folder-capable SAF providers can also be selected here.",
                 color = AppColors.TextMuted,
                 fontSize = 12.sp
             )

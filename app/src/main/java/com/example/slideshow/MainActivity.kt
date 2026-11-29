@@ -60,30 +60,50 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
-        try {
-            // Grant persistent read access to the directory
-            val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-            contentResolver.takePersistableUriPermission(uri, takeFlags)
-
-            val documentId = DocumentsContract.getTreeDocumentId(uri)
-            val folder = ImageFolder(
-                uriString = uri.toString(),
-                documentId = documentId,
-                displayPath = FolderPaths.displayPath(documentId)
-            )
-            val relation = FolderPaths.relationToAll(
-                settingsState.folders.map { it.documentId },
-                folder.documentId
-            )
-
-            if (relation == FolderOverlap.NONE) {
-                addFolder(folder)
-            } else {
-                folderWarningState = FolderWarning(folder, relation)
+        // Remote SAF providers (for instance DAVx⁵ WebDAV mounts) do network I/O
+        // inside their provider calls, so resolve the display name off the main thread.
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                val documentId = DocumentsContract.getTreeDocumentId(uri)
+                val folder = ImageFolder(
+                    uriString = uri.toString(),
+                    documentId = documentId,
+                    displayPath = resolveFolderDisplayName(uri, documentId)
+                )
+                withContext(Dispatchers.Main) { offerFolder(folder) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to take persistable URI permission or parse folder name", e)
+                withContext(Dispatchers.Main) {
+                    setupMessageState = "Could not access that folder. Please choose another one."
+                }
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to take persistable URI permission or parse folder name", e)
-            setupMessageState = "Could not access that folder. Please choose another one."
+        }
+    }
+
+    private fun resolveFolderDisplayName(treeUri: Uri, documentId: String): String {
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+        val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        contentResolver.query(documentUri, projection, null, null, null)?.use { cursor ->
+            val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            if (nameColumn >= 0 && cursor.moveToFirst()) {
+                cursor.getString(nameColumn)?.takeIf { it.isNotBlank() }?.let { return it }
+            }
+        }
+        return FolderPaths.displayPath(documentId)
+    }
+
+    private fun offerFolder(folder: ImageFolder) {
+        val relation = FolderPaths.relationToAll(
+            settingsState.folders.map { it.documentId },
+            folder.documentId
+        )
+        if (relation == FolderOverlap.NONE) {
+            addFolder(folder)
+        } else {
+            folderWarningState = FolderWarning(folder, relation)
         }
     }
 

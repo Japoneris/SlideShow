@@ -1,6 +1,8 @@
 package com.example.slideshow.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FolderPathsTest {
@@ -75,6 +77,20 @@ class FolderPathsTest {
             FolderOverlap.SAME,
             FolderPaths.relationToAll(listOf("primary:DCIM", candidate), candidate)
         )
+    }
+
+    @Test
+    fun remoteSafProvidersAreDetectedForExifSkip() {
+        val localExternal = "content://com.android.externalstorage.documents/tree/primary%3ADCIM"
+        val localDownloads = "content://com.android.providers.downloads.documents/tree/raw%3A/downloads"
+        val davx5 = "content://at.bitfire.davdroid.webdav/document/1234"
+        val nextcloud = "content://org.nextcloud.documents/document/abc"
+
+        assertFalse(FolderPaths.isRemoteTreeUri(localExternal))
+        assertFalse(FolderPaths.isRemoteTreeUri(localDownloads))
+        assertTrue(FolderPaths.isRemoteTreeUri(davx5))
+        assertTrue(FolderPaths.isRemoteTreeUri(nextcloud))
+        assertFalse(FolderPaths.isRemoteTreeUri(""))
     }
 
     @Test

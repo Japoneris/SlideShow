@@ -62,13 +62,17 @@ object ImageLoader {
         return ImageMetadata(width, height, dateTaken)
     }
 
-    fun scanDirectory(context: Context, rootUri: Uri): List<ImageItem> {
+    fun scanDirectory(
+        context: Context,
+        rootUri: Uri,
+        readMetadata: Boolean = true
+    ): List<ImageItem> {
         val imageList = mutableListOf<ImageItem>()
         val contentResolver = context.contentResolver
         
         try {
             val rootDocId = DocumentsContract.getTreeDocumentId(rootUri)
-            scanFolder(contentResolver, rootUri, rootDocId, "All Photos", imageList)
+            scanFolder(contentResolver, rootUri, rootDocId, "All Photos", imageList, readMetadata)
         } catch (e: Exception) {
             Log.e(TAG, "Error scanning directory", e)
         }
@@ -77,15 +81,22 @@ object ImageLoader {
 
     /** Scans several directories and removes duplicates caused by overlapping folders. */
     fun scanDirectories(context: Context, folders: List<ImageFolder>): List<ImageItem> =
-        folders.flatMap { scanDirectory(context, it.uri) }
-            .distinctBy { FolderPaths.documentKey(it.uri.toString()) }
+        folders.flatMap { folder ->
+            scanDirectory(
+                context = context,
+                rootUri = folder.uri,
+                // Reading EXIF would download every original from a remote provider.
+                readMetadata = !FolderPaths.isRemoteTreeUri(folder.uriString)
+            )
+        }.distinctBy { FolderPaths.documentKey(it.uri.toString()) }
 
     private fun scanFolder(
         contentResolver: ContentResolver,
         treeUri: Uri,
         parentDocId: String,
         collectionName: String,
-        outList: MutableList<ImageItem>
+        outList: MutableList<ImageItem>,
+        readMetadata: Boolean
     ) {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
         val projection = arrayOf(
@@ -116,18 +127,26 @@ object ImageLoader {
                     val fileSize = if (sizeCol != -1) cursor.getLong(sizeCol) else 0L
 
                     if (DocumentsContract.Document.MIME_TYPE_DIR == mimeType) {
-                        scanFolder(contentResolver, treeUri, docId, displayName, outList)
+                        scanFolder(contentResolver, treeUri, docId, displayName, outList, readMetadata)
                     } else if (mimeType.startsWith("image/") || 
                                displayName.endsWith(".jpg", ignoreCase = true) || 
                                displayName.endsWith(".jpeg", ignoreCase = true) || 
                                displayName.endsWith(".png", ignoreCase = true) || 
                                displayName.endsWith(".webp", ignoreCase = true)) {
                         val fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
-                        val cacheKey = ImageMetadataCache.key(fileUri.toString(), fileSize, dateModified)
-                        val metadata = ImageMetadataCache.get(cacheKey)
-                            ?: loadMetadata(contentResolver, fileUri).also {
-                                ImageMetadataCache.put(cacheKey, it)
-                            }
+                        val metadata = if (readMetadata) {
+                            val cacheKey = ImageMetadataCache.key(
+                                fileUri.toString(), fileSize, dateModified
+                            )
+                            ImageMetadataCache.get(cacheKey)
+                                ?: loadMetadata(contentResolver, fileUri).also {
+                                    ImageMetadataCache.put(cacheKey, it)
+                                }
+                        } else {
+                            // Remote providers stream files on demand: use the listing's
+                            // timestamp instead of downloading every original for EXIF.
+                            ImageMetadata(0, 0, dateModified)
+                        }
                         outList.add(
                             ImageItem(
                                 uri = fileUri,

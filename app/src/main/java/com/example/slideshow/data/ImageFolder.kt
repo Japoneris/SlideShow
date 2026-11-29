@@ -49,6 +49,21 @@ object FolderPaths {
     /** Key used to dedupe images found through different overlapping tree URIs. */
     fun documentKey(documentUri: String): String =
         documentUri.substringAfterLast("/document/", documentUri)
+
+    /**
+     * True for SAF providers outside Android's built-in local storage providers.
+     * Their files are streamed over the network, so per-image EXIF reads are too
+     * expensive during a scan.
+     */
+    fun isRemoteTreeUri(uriString: String): Boolean {
+        val authority = uriString.substringAfter("content://", "").substringBefore('/')
+        if (authority.isEmpty()) return false
+        return authority !in setOf(
+            "com.android.externalstorage.documents",
+            "com.android.providers.downloads.documents",
+            "com.android.providers.media.documents"
+        )
+    }
 }
 
 fun imageFoldersToJson(folders: List<ImageFolder>): String {
