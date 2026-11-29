@@ -49,6 +49,7 @@ internal enum class SettingsScreen {
     MAIN,
     SLIDESHOW,
     QUICK_LINKS,
+    WIDGETS,
     WEATHER,
     AGENDA
 }
@@ -74,6 +75,11 @@ fun SettingsView(
             onBack = { currentScreen = SettingsScreen.MAIN }
         )
         SettingsScreen.QUICK_LINKS -> QuickLinksSettingsScreen(
+            settings = settings,
+            onSettingsChanged = onSettingsChanged,
+            onBack = { currentScreen = SettingsScreen.MAIN }
+        )
+        SettingsScreen.WIDGETS -> WidgetSettingsScreen(
             settings = settings,
             onSettingsChanged = onSettingsChanged,
             onBack = { currentScreen = SettingsScreen.MAIN }

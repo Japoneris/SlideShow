@@ -62,27 +62,66 @@ internal fun SlideshowSettingsScreen(
     }
 
     SettingsScaffold(title = "Slideshow Settings", onBack = onBack) {
-        SettingsSection(title = "Photo Source Collection") {
+        SettingsSection(title = "Photo Source Collections") {
             Text(
-                text = "Selected Folder:",
+                text = "Photos from all selected folders are combined. Duplicates in overlapping folders are shown only once.",
                 color = AppColors.TextMuted,
-                fontSize = 14.sp
+                fontSize = 12.sp
             )
-            Text(
-                text = settings.folderPathText,
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Spacer(modifier = Modifier.height(12.dp))
+            if (settings.folders.isEmpty()) {
+                Text(
+                    text = "No folders selected",
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                settings.folders.forEach { folder ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Folder,
+                            contentDescription = null,
+                            tint = AppColors.Accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = folder.displayPath,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = {
+                                onSettingsChanged(
+                                    settings.copy(folders = settings.folders - folder)
+                                )
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Remove ${folder.displayPath}",
+                                tint = AppColors.Danger
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = onPickFolder,
                 colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Icon(Icons.Filled.Folder, contentDescription = "Folder")
+                Icon(Icons.Filled.Add, contentDescription = "Add folder")
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Select Folder Directory")
+                Text("Add Photo Folder")
             }
         }
 

@@ -1,7 +1,5 @@
 package com.example.slideshow.data
 
-import android.net.Uri
-
 enum class SortOrder {
     NAME,
     DATE_ADDED,
@@ -15,9 +13,21 @@ enum class ImageFitMode {
     BLURRED_BACKGROUND
 }
 
+/** How the weather and agenda widgets share the dashboard's middle section. */
+enum class WidgetLayout {
+    STACKED,
+    SIDE_BY_SIDE
+}
+
+/** Horizontal placement of the widgets inside that section. */
+enum class WidgetAlignment {
+    START,
+    CENTER,
+    END
+}
+
 data class AppSettings(
-    val folderUri: Uri? = null,
-    val folderPathText: String = "No folder selected",
+    val folders: List<ImageFolder> = emptyList(),
     val transitionIntervalSec: Int = 15,
     val sortOrder: SortOrder = SortOrder.RANDOM,
     val imageFitMode: ImageFitMode = ImageFitMode.ZOOM,
@@ -38,7 +48,19 @@ data class AppSettings(
     val dateFormat: String = "EEEE, d MMMM yyyy",
     val isQuickLinksEnabled: Boolean = true,
     val isGeocodingEnabled: Boolean = false,
+    val widgetLayout: WidgetLayout = WidgetLayout.STACKED,
+    val widgetAlignment: WidgetAlignment = WidgetAlignment.START,
+    val weatherWidgetWidthPercent: Int = 70,
+    val calendarWidgetWidthPercent: Int = 80,
     val quickLinks: List<QuickLink> = emptyList(),
     val randomSeed: Long = 0L
-)
+) {
+    /** Display text kept for the dashboard and the photo info panel. */
+    val folderPathText: String
+        get() = if (folders.isEmpty()) {
+            "No folder selected"
+        } else {
+            folders.joinToString(", ") { it.displayPath }
+        }
+}
 

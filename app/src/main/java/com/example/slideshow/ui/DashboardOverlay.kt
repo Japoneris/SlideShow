@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
@@ -73,6 +74,9 @@ import com.example.slideshow.data.imagePresentation
 import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
+import com.example.slideshow.data.WidgetAlignment
+import com.example.slideshow.data.WidgetLayout
+import com.example.slideshow.data.WidgetSizing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -242,83 +246,79 @@ internal fun DashboardOverlay(
                 }
             }
 
-            // Middle section: widgets, shown only when toggled on from the top bar
+            // Middle section: widgets, shown only when toggled on from the top bar.
+            // Arrangement, alignment and widths all come from settings, so the same
+            // rules apply in both orientations.
             val middleSectionModifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
 
-            if (isLandscape) {
-                if (showWeatherWidget || showCalendarWidget) {
-                    // Landscape: fixed portrait-like sizes, aligned to the left edge so
-                    // the widgets do not block the center of the photo view
-                    Row(
-                        modifier = middleSectionModifier,
-                        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.Start),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (showWeatherWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .width(320.dp)
-                                    .height(if (weatherExpanded) 260.dp else 140.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                WeatherWidgetCard(
-                                    settings = settings,
-                                    weatherInfo = weatherInfo,
-                                    isFetchingWeather = isFetchingWeather,
-                                    weatherExpanded = weatherExpanded,
-                                    onToggleExpanded = onToggleWeatherExpanded,
-                                    onRefreshWeather = onRefreshWeather
-                                )
-                            }
-                        }
+            if (showWeatherWidget || showCalendarWidget) {
+                BoxWithConstraints(modifier = middleSectionModifier) {
+                    val widths = WidgetSizing.widths(
+                        layout = settings.widgetLayout,
+                        weatherPercent = settings.weatherWidgetWidthPercent,
+                        calendarPercent = settings.calendarWidgetWidthPercent,
+                        showWeather = showWeatherWidget,
+                        showCalendar = showCalendarWidget,
+                        availableWidth = maxWidth.value,
+                        spacing = WIDGET_GUTTER_DP
+                    )
+                    val weatherHeight = if (weatherExpanded) 260.dp else 140.dp
 
-                        if (showCalendarWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .width(380.dp)
-                                    .height(460.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                    if (settings.widgetLayout == WidgetLayout.STACKED) {
+                        // Stacked in landscape and in portrait. Vertical scrolling
+                        // keeps both widgets reachable on shorter screens.
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(WIDGET_GUTTER_DP.dp),
+                            horizontalAlignment = settings.widgetAlignment.columnAlignment
+                        ) {
+                            if (showWeatherWidget) {
+                                SizedWidgetBox(widths.weather.dp, weatherHeight) {
+                                    WeatherWidgetCard(
+                                        settings = settings,
+                                        weatherInfo = weatherInfo,
+                                        isFetchingWeather = isFetchingWeather,
+                                        weatherExpanded = weatherExpanded,
+                                        onToggleExpanded = onToggleWeatherExpanded,
+                                        onRefreshWeather = onRefreshWeather
+                                    )
+                                }
+                            }
+                            if (showCalendarWidget) {
+                                SizedWidgetBox(widths.calendar.dp, 460.dp) {
+                                    CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                                }
                             }
                         }
-                    }
-                }
-            } else {
-                if (showWeatherWidget || showCalendarWidget) {
-                    // Portrait: stacked widgets with scroll
-                    Column(
-                        modifier = middleSectionModifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        if (showWeatherWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (weatherExpanded) 260.dp else 140.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                WeatherWidgetCard(
-                                    settings = settings,
-                                    weatherInfo = weatherInfo,
-                                    isFetchingWeather = isFetchingWeather,
-                                    weatherExpanded = weatherExpanded,
-                                    onToggleExpanded = onToggleWeatherExpanded,
-                                    onRefreshWeather = onRefreshWeather
-                                )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                WIDGET_GUTTER_DP.dp,
+                                settings.widgetAlignment.columnAlignment
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (showWeatherWidget) {
+                                SizedWidgetBox(widths.weather.dp, weatherHeight) {
+                                    WeatherWidgetCard(
+                                        settings = settings,
+                                        weatherInfo = weatherInfo,
+                                        isFetchingWeather = isFetchingWeather,
+                                        weatherExpanded = weatherExpanded,
+                                        onToggleExpanded = onToggleWeatherExpanded,
+                                        onRefreshWeather = onRefreshWeather
+                                    )
+                                }
                             }
-                        }
-
-                        if (showCalendarWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(460.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                            if (showCalendarWidget) {
+                                SizedWidgetBox(widths.calendar.dp, 460.dp) {
+                                    CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                                }
                             }
                         }
                     }
@@ -326,7 +326,7 @@ internal fun DashboardOverlay(
             }
 
             // Folder warning
-            if (settings.folderUri == null) {
+            if (settings.folders.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -342,6 +342,31 @@ internal fun DashboardOverlay(
                 }
             }
         }
+    }
+}
+
+private const val WIDGET_GUTTER_DP = 16f
+
+private val WidgetAlignment.columnAlignment: Alignment.Horizontal
+    get() = when (this) {
+        WidgetAlignment.START -> Alignment.Start
+        WidgetAlignment.CENTER -> Alignment.CenterHorizontally
+        WidgetAlignment.END -> Alignment.End
+    }
+
+@Composable
+private fun SizedWidgetBox(
+    width: Dp,
+    height: Dp,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
+    ) {
+        content()
     }
 }
 

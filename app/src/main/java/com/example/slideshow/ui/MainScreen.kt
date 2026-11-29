@@ -144,7 +144,7 @@ fun MainScreen(
         SetupScreen(
             notice = SetupScreenText.notice(
                 isScanning = isScanning,
-                hasFolder = settings.folderUri != null,
+                hasFolder = settings.folders.isNotEmpty(),
                 imageCount = images.size,
                 errorMessage = setupMessage
             ),

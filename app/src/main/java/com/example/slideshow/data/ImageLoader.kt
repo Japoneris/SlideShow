@@ -75,6 +75,11 @@ object ImageLoader {
         return imageList
     }
 
+    /** Scans several directories and removes duplicates caused by overlapping folders. */
+    fun scanDirectories(context: Context, folders: List<ImageFolder>): List<ImageItem> =
+        folders.flatMap { scanDirectory(context, it.uri) }
+            .distinctBy { FolderPaths.documentKey(it.uri.toString()) }
+
     private fun scanFolder(
         contentResolver: ContentResolver,
         treeUri: Uri,
