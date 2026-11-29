@@ -8,17 +8,19 @@ SourceCode: https://github.com/Japoneris/SlideShow
 IssueTracker: https://github.com/Japoneris/SlideShow/issues
 Changelog: https://github.com/Japoneris/SlideShow/blob/HEAD/changelog/app.0.0.18.md
 
+AutoName: SlideShow
+
 RepoType: git
 Repo: https://github.com/Japoneris/SlideShow
 
 Builds:
   - versionName: 0.0.18
     versionCode: 18
-    commit: v0.0.18
+    commit: 4573b56b50fde96fbf35ac26eca97c70a7e44b4f
     subdir: app
     gradle:
       - yes
-    output: app/build/outputs/apk/release/app-release-unsigned.apk
+    output: build/outputs/apk/release/app-release-unsigned.apk
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
