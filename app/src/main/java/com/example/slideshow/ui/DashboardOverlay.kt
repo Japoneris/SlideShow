@@ -124,7 +124,7 @@ internal fun DashboardOverlay(
         settings.quickLinks.isNotEmpty()
     val barPosition = settings.quickLinksBarPosition
     val barThickness = 88.dp
-    val basePadding = 24.dp
+    val basePadding = WidgetSizing.DASHBOARD_MARGIN_DP.dp
     val contentPadding = PaddingValues(
         start = basePadding + if (showBar && barPosition == QuickLinkBarPosition.LEFT) barThickness else 0.dp,
         top = basePadding + if (showBar && barPosition == QuickLinkBarPosition.TOP) barThickness else 0.dp,
@@ -132,7 +132,11 @@ internal fun DashboardOverlay(
         bottom = basePadding + if (showBar && barPosition == QuickLinkBarPosition.BOTTOM) barThickness else 0.dp
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // Percentages are relative to the screen, not to the space left by the quick
+        // links bar: showing or hiding the bar must not resize the widgets.
+        val screenWidth = maxWidth.value
+
         // Content on top - widgets and buttons consume taps; taps on the empty screen
         // fall through to the root Box, which hides any open widgets
         Column(
@@ -293,6 +297,7 @@ internal fun DashboardOverlay(
                         calendarPercent = settings.calendarWidgetWidthPercent,
                         showWeather = showWeatherWidget,
                         showCalendar = showCalendarWidget,
+                        referenceWidth = WidgetSizing.screenReferenceWidth(screenWidth),
                         availableWidth = maxWidth.value,
                         spacing = WIDGET_GUTTER_DP
                     )

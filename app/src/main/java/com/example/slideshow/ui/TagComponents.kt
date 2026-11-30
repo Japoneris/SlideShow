@@ -30,16 +30,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.slideshow.data.MAX_TAG_LENGTH
+import com.example.slideshow.data.tagBackgroundAlpha
 import com.example.slideshow.ui.theme.AppColors
+
+/**
+ * Distance kept between the tag and the bottom edge of the screen: the tag sits close to
+ * the bottom without touching it.
+ */
+private val TAG_BOTTOM_MARGIN = 48.dp
 
 /** Bottom-of-image tag. Nothing is rendered when the resolved tag is blank. */
 @Composable
-internal fun TagOverlay(text: String?, modifier: Modifier = Modifier) {
+internal fun TagOverlay(
+    text: String?,
+    opacityPercent: Int,
+    modifier: Modifier = Modifier
+) {
     if (text.isNullOrBlank()) return
     Box(
         modifier = modifier
-            .padding(start = 24.dp, end = 24.dp, bottom = 116.dp)
-            .background(AppColors.Widget, RoundedCornerShape(16.dp))
+            .padding(start = 24.dp, end = 24.dp, bottom = TAG_BOTTOM_MARGIN)
+            .background(
+                AppColors.Widget.copy(alpha = tagBackgroundAlpha(opacityPercent)),
+                RoundedCornerShape(16.dp)
+            )
             .padding(horizontal = 18.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {

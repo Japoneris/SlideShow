@@ -91,6 +91,7 @@ object SettingsRepository {
     private const val KEY_QUICK_LINKS_BAR_OPACITY = "quick_links_bar_opacity"
     private const val KEY_QUICK_LINKS = "quick_links"
     private const val KEY_GEOCODING = "geocoding_enabled"
+    private const val KEY_TAG_BACKGROUND_OPACITY = "tag_background_opacity"
     private const val KEY_WIDGET_LAYOUT = "widget_layout" // legacy single layout key
     private const val KEY_PORTRAIT_WIDGET_LAYOUT = "portrait_widget_layout"
     private const val KEY_LANDSCAPE_WIDGET_LAYOUT = "landscape_widget_layout"
@@ -146,6 +147,9 @@ object SettingsRepository {
                 store.getInt(KEY_QUICK_LINKS_BAR_OPACITY, defaults.quickLinksBarOpacityPercent)
             ),
             quickLinks = quickLinksFromJson(store.getString(KEY_QUICK_LINKS, null)),
+            tagBackgroundOpacityPercent = clampTagBackgroundOpacity(
+                store.getInt(KEY_TAG_BACKGROUND_OPACITY, defaults.tagBackgroundOpacityPercent)
+            ),
             isGeocodingEnabled = store.getBoolean(
                 KEY_GEOCODING, defaults.isGeocodingEnabled
             ),
@@ -201,6 +205,10 @@ object SettingsRepository {
             clampQuickLinksBarOpacity(settings.quickLinksBarOpacityPercent)
         )
         store.putString(KEY_QUICK_LINKS, quickLinksToJson(settings.quickLinks))
+        store.putInt(
+            KEY_TAG_BACKGROUND_OPACITY,
+            clampTagBackgroundOpacity(settings.tagBackgroundOpacityPercent)
+        )
         store.putBoolean(KEY_GEOCODING, settings.isGeocodingEnabled)
         store.putString(KEY_PORTRAIT_WIDGET_LAYOUT, settings.portraitWidgetLayout.name)
         store.putString(KEY_LANDSCAPE_WIDGET_LAYOUT, settings.landscapeWidgetLayout.name)

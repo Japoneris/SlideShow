@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,8 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.slideshow.data.AppSettings
+import com.example.slideshow.data.TAG_BACKGROUND_MAX_OPACITY
+import com.example.slideshow.data.TAG_BACKGROUND_MIN_OPACITY
 import com.example.slideshow.data.TagJson
 import com.example.slideshow.data.TagParseResult
 import com.example.slideshow.data.TagStore
@@ -36,10 +43,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 @Composable
 internal fun TagsSettingsScreen(
+    settings: AppSettings,
     tagStore: TagStore,
+    onSettingsChanged: (AppSettings) -> Unit,
     onTagsChanged: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -116,6 +126,47 @@ internal fun TagsSettingsScreen(
                     "$manualCount image(s) currently have a manual tag.",
                 color = AppColors.TextMuted,
                 fontSize = 13.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        SettingsSection(title = "Tag appearance") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Background opacity",
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "${settings.tagBackgroundOpacityPercent}%",
+                    color = AppColors.Accent,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = "Lower values make the tag background more transparent so the photo stays " +
+                    "visible behind the text.",
+                color = AppColors.TextMuted,
+                fontSize = 12.sp
+            )
+            Slider(
+                value = settings.tagBackgroundOpacityPercent.toFloat(),
+                onValueChange = {
+                    onSettingsChanged(
+                        settings.copy(tagBackgroundOpacityPercent = it.roundToInt())
+                    )
+                },
+                valueRange = TAG_BACKGROUND_MIN_OPACITY.toFloat()..TAG_BACKGROUND_MAX_OPACITY.toFloat(),
+                steps = TAG_BACKGROUND_MAX_OPACITY - TAG_BACKGROUND_MIN_OPACITY - 1,
+                colors = SliderDefaults.colors(
+                    thumbColor = AppColors.Accent,
+                    activeTrackColor = AppColors.Accent
+                ),
+                modifier = Modifier.fillMaxWidth()
             )
         }
 

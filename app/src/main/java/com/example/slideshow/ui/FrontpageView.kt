@@ -338,6 +338,7 @@ fun FrontpageView(
         // Tag for the current image, if any
         TagOverlay(
             text = currentTag,
+            opacityPercent = settings.tagBackgroundOpacityPercent,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 

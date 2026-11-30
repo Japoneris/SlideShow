@@ -112,7 +112,9 @@ internal fun WidgetSettingsScreen(
 
         SettingsSection(title = "Width") {
             Text(
-                text = "Widths are percentages of the available screen width. In side-by-side mode they are scaled down together if their sum does not fit.",
+                text = "Widths are percentages of the screen width, independent of the quick links bar. " +
+                    "In side-by-side mode they are scaled down together if their sum does not fit, and a " +
+                    "widget wider than the remaining free space is clipped to it.",
                 color = AppColors.TextMuted,
                 fontSize = 12.sp
             )

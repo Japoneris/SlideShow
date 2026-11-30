@@ -101,7 +101,8 @@ class SettingsRepositoryTest {
             widgetAlignment = WidgetAlignment.END,
             weatherWidgetWidthPercent = 45,
             calendarWidgetWidthPercent = 65,
-            quickLinks = links
+            quickLinks = links,
+            tagBackgroundOpacityPercent = 25
         )
 
         SettingsRepository.save(store, settings)
@@ -137,6 +138,7 @@ class SettingsRepositoryTest {
         assertEquals(45, loaded.weatherWidgetWidthPercent)
         assertEquals(65, loaded.calendarWidgetWidthPercent)
         assertEquals(links, loaded.quickLinks)
+        assertEquals(25, loaded.tagBackgroundOpacityPercent)
     }
 
     @Test
@@ -164,6 +166,7 @@ class SettingsRepositoryTest {
         assertEquals(80, loaded.calendarWidgetWidthPercent)
         assertEquals(emptyList<QuickLink>(), loaded.quickLinks)
         assertEquals("EEEE, d MMMM yyyy", loaded.dateFormat)
+        assertEquals(80, loaded.tagBackgroundOpacityPercent)
         assertEquals(123L, loaded.randomSeed)
     }
 
@@ -270,5 +273,27 @@ class SettingsRepositoryTest {
 
         store.putInt("quick_links_bar_opacity", -5)
         assertEquals(QUICK_LINKS_BAR_MIN_OPACITY, SettingsRepository.load(store).quickLinksBarOpacityPercent)
+    }
+
+    @Test
+    fun tagBackgroundOpacityRoundTripsAndClamps() {
+        val store = InMemoryKeyValueStore()
+        SettingsRepository.save(store, AppSettings(tagBackgroundOpacityPercent = 60))
+        val loaded = SettingsRepository.load(store)
+        assertEquals(60, loaded.tagBackgroundOpacityPercent)
+        assertEquals(0.6f, tagBackgroundAlpha(loaded.tagBackgroundOpacityPercent), 0.0001f)
+
+        store.putInt("tag_background_opacity", 500)
+        assertEquals(TAG_BACKGROUND_MAX_OPACITY, SettingsRepository.load(store).tagBackgroundOpacityPercent)
+
+        store.putInt("tag_background_opacity", -20)
+        assertEquals(TAG_BACKGROUND_MIN_OPACITY, SettingsRepository.load(store).tagBackgroundOpacityPercent)
+    }
+
+    @Test
+    fun tagBackgroundAlphaMapsPercentToAFraction() {
+        assertEquals(0f, tagBackgroundAlpha(0), 0.0001f)
+        assertEquals(1f, tagBackgroundAlpha(100), 0.0001f)
+        assertEquals(0.8f, tagBackgroundAlpha(80), 0.0001f)
     }
 }

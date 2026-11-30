@@ -99,7 +99,9 @@ fun SettingsView(
             onBack = { currentScreen = SettingsScreen.MAIN }
         )
         SettingsScreen.TAGS -> TagsSettingsScreen(
+            settings = settings,
             tagStore = tagStore,
+            onSettingsChanged = onSettingsChanged,
             onTagsChanged = onTagsChanged,
             onBack = { currentScreen = SettingsScreen.MAIN }
         )

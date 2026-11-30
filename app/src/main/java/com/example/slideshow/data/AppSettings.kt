@@ -43,6 +43,15 @@ fun clampQuickLinksBarOpacity(value: Int): Int =
 fun quickLinksBarAlpha(opacityPercent: Int): Float =
     clampQuickLinksBarOpacity(opacityPercent) / 100f
 
+const val TAG_BACKGROUND_MIN_OPACITY = 0
+const val TAG_BACKGROUND_MAX_OPACITY = 100
+
+fun clampTagBackgroundOpacity(value: Int): Int =
+    value.coerceIn(TAG_BACKGROUND_MIN_OPACITY, TAG_BACKGROUND_MAX_OPACITY)
+
+fun tagBackgroundAlpha(opacityPercent: Int): Float =
+    clampTagBackgroundOpacity(opacityPercent) / 100f
+
 /** Pure orientation-aware accessor used by both the dashboard and the settings UI. */
 fun AppSettings.widgetLayoutFor(isLandscape: Boolean): WidgetLayout =
     if (isLandscape) landscapeWidgetLayout else portraitWidgetLayout
@@ -77,6 +86,7 @@ data class AppSettings(
     val weatherWidgetWidthPercent: Int = 70,
     val calendarWidgetWidthPercent: Int = 80,
     val quickLinks: List<QuickLink> = emptyList(),
+    val tagBackgroundOpacityPercent: Int = 80,
     val randomSeed: Long = 0L
 ) {
     /** Display text kept for the dashboard and the photo info panel. */
