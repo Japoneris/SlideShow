@@ -72,11 +72,13 @@ import com.example.slideshow.data.GeocodingService
 import com.example.slideshow.data.ImagePresentation
 import com.example.slideshow.data.imagePresentation
 import com.example.slideshow.data.ImageItem
+import com.example.slideshow.data.QuickLinkBarPosition
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
 import com.example.slideshow.data.WidgetAlignment
 import com.example.slideshow.data.WidgetLayout
 import com.example.slideshow.data.WidgetSizing
+import com.example.slideshow.data.widgetLayoutFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -108,19 +110,30 @@ internal fun DashboardOverlay(
     showCalendarWidget: Boolean,
     onToggleWeatherWidget: () -> Unit,
     onToggleCalendarWidget: () -> Unit,
-    showQuickLinksPanel: Boolean,
-    onToggleQuickLinksPanel: () -> Unit,
     onCalendarEventClick: (CalendarEvent) -> Unit,
     onMenuClick: () -> Unit,
     onShowInfo: () -> Unit
 ) {
+    // The quick links bar occupies one screen edge; the dashboard content is inset
+    // on that edge so nothing is hidden behind it.
+    val showQuickLinksBar = settings.isQuickLinksEnabled && settings.quickLinks.isNotEmpty()
+    val barPosition = settings.quickLinksBarPosition
+    val barThickness = 88.dp
+    val basePadding = 24.dp
+    val contentPadding = PaddingValues(
+        start = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.LEFT) barThickness else 0.dp,
+        top = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.TOP) barThickness else 0.dp,
+        end = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.RIGHT) barThickness else 0.dp,
+        bottom = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.BOTTOM) barThickness else 0.dp
+    )
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Content on top - widgets and buttons consume taps; taps on the empty screen
         // fall through to the root Box, which hides any open widgets
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(contentPadding),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top bar - always visible: hamburger + time/date | widget toggles + info button
@@ -215,21 +228,6 @@ internal fun DashboardOverlay(
                             )
                         }
                     }
-                    if (settings.isQuickLinksEnabled) {
-                        IconButton(
-                            onClick = onToggleQuickLinksPanel,
-                            modifier = Modifier
-                                .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Link,
-                                contentDescription = "Toggle Quick Links Panel",
-                                tint = if (showQuickLinksPanel) AppColors.Accent else Color.White,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
                     IconButton(
                         onClick = onShowInfo,
                         modifier = Modifier
@@ -255,8 +253,9 @@ internal fun DashboardOverlay(
 
             if (showWeatherWidget || showCalendarWidget) {
                 BoxWithConstraints(modifier = middleSectionModifier) {
+                    val widgetLayout = settings.widgetLayoutFor(isLandscape)
                     val widths = WidgetSizing.widths(
-                        layout = settings.widgetLayout,
+                        layout = widgetLayout,
                         weatherPercent = settings.weatherWidgetWidthPercent,
                         calendarPercent = settings.calendarWidgetWidthPercent,
                         showWeather = showWeatherWidget,
@@ -266,7 +265,7 @@ internal fun DashboardOverlay(
                     )
                     val weatherHeight = if (weatherExpanded) 260.dp else 140.dp
 
-                    if (settings.widgetLayout == WidgetLayout.STACKED) {
+                    if (widgetLayout == WidgetLayout.STACKED) {
                         // Stacked in landscape and in portrait. Vertical scrolling
                         // keeps both widgets reachable on shorter screens.
                         Column(
@@ -341,6 +340,32 @@ internal fun DashboardOverlay(
                     )
                 }
             }
+        }
+
+        if (showQuickLinksBar) {
+            val barModifier = when (barPosition) {
+                QuickLinkBarPosition.TOP -> Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(barThickness)
+                QuickLinkBarPosition.BOTTOM -> Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(barThickness)
+                QuickLinkBarPosition.LEFT -> Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxHeight()
+                    .width(barThickness)
+                QuickLinkBarPosition.RIGHT -> Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .width(barThickness)
+            }
+            QuickLinksBar(
+                links = settings.quickLinks,
+                position = barPosition,
+                modifier = barModifier.padding(4.dp)
+            )
         }
     }
 }

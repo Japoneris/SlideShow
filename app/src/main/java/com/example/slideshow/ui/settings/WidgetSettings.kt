@@ -1,8 +1,10 @@
 package com.example.slideshow.ui
 
 import com.example.slideshow.ui.theme.AppColors
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,22 +29,59 @@ internal fun WidgetSettingsScreen(
     SettingsScaffold(title = "Widget Settings", onBack = onBack) {
         SettingsSection(title = "Arrangement") {
             Text(
-                text = "Choose how the weather and agenda widgets share the dashboard.",
+                text = "Choose how the weather and agenda widgets share the dashboard. Each screen orientation has its own setting.",
                 color = AppColors.TextMuted,
                 fontSize = 12.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Portrait",
+                color = AppColors.Accent,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            )
             RadioOption(
                 label = "Stacked",
-                description = "One above the other; used in both landscape and portrait",
-                selected = settings.widgetLayout == WidgetLayout.STACKED,
-                onClick = { onSettingsChanged(settings.copy(widgetLayout = WidgetLayout.STACKED)) }
+                description = "One above the other",
+                selected = settings.portraitWidgetLayout == WidgetLayout.STACKED,
+                onClick = {
+                    onSettingsChanged(settings.copy(portraitWidgetLayout = WidgetLayout.STACKED))
+                },
+                preview = { LayoutPreview(WidgetLayout.STACKED) }
             )
             RadioOption(
                 label = "Side by side",
-                description = "Weather on the left, agenda on the right; needs a wide screen",
-                selected = settings.widgetLayout == WidgetLayout.SIDE_BY_SIDE,
-                onClick = { onSettingsChanged(settings.copy(widgetLayout = WidgetLayout.SIDE_BY_SIDE)) }
+                description = "Weather left, agenda right",
+                selected = settings.portraitWidgetLayout == WidgetLayout.SIDE_BY_SIDE,
+                onClick = {
+                    onSettingsChanged(settings.copy(portraitWidgetLayout = WidgetLayout.SIDE_BY_SIDE))
+                },
+                preview = { LayoutPreview(WidgetLayout.SIDE_BY_SIDE) }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Landscape",
+                color = AppColors.Accent,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            )
+            RadioOption(
+                label = "Stacked",
+                description = "One above the other",
+                selected = settings.landscapeWidgetLayout == WidgetLayout.STACKED,
+                onClick = {
+                    onSettingsChanged(settings.copy(landscapeWidgetLayout = WidgetLayout.STACKED))
+                },
+                preview = { LayoutPreview(WidgetLayout.STACKED) }
+            )
+            RadioOption(
+                label = "Side by side",
+                description = "Weather left, agenda right",
+                selected = settings.landscapeWidgetLayout == WidgetLayout.SIDE_BY_SIDE,
+                onClick = {
+                    onSettingsChanged(settings.copy(landscapeWidgetLayout = WidgetLayout.SIDE_BY_SIDE))
+                },
+                preview = { LayoutPreview(WidgetLayout.SIDE_BY_SIDE) }
             )
         }
 
@@ -99,7 +138,8 @@ internal fun WidgetSettingsScreen(
                     val defaults = AppSettings()
                     onSettingsChanged(
                         settings.copy(
-                            widgetLayout = defaults.widgetLayout,
+                            portraitWidgetLayout = defaults.portraitWidgetLayout,
+                            landscapeWidgetLayout = defaults.landscapeWidgetLayout,
                             widgetAlignment = defaults.widgetAlignment,
                             weatherWidgetWidthPercent = defaults.weatherWidgetWidthPercent,
                             calendarWidgetWidthPercent = defaults.calendarWidgetWidthPercent
@@ -120,7 +160,8 @@ private fun RadioOption(
     label: String,
     description: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    preview: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -138,7 +179,7 @@ private fun RadioOption(
             )
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
                 color = Color.White,
@@ -149,6 +190,62 @@ private fun RadioOption(
                     text = description,
                     color = AppColors.TextMuted,
                     fontSize = 12.sp
+                )
+            }
+        }
+        if (preview != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            preview()
+        }
+    }
+}
+
+/** Two miniature cards showing the arrangement the option will produce. */
+@Composable
+private fun LayoutPreview(layout: WidgetLayout) {
+    Card(
+        modifier = Modifier.size(width = 64.dp, height = 44.dp),
+        colors = CardDefaults.cardColors(containerColor = AppColors.Card),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        if (layout == WidgetLayout.STACKED) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(13.dp)
+                        .background(AppColors.Accent, RoundedCornerShape(3.dp))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(13.dp)
+                        .background(AppColors.Border, RoundedCornerShape(3.dp))
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(22.dp)
+                        .fillMaxHeight()
+                        .background(AppColors.Accent, RoundedCornerShape(3.dp))
+                )
+                Box(
+                    modifier = Modifier
+                        .width(22.dp)
+                        .fillMaxHeight()
+                        .background(AppColors.Border, RoundedCornerShape(3.dp))
                 )
             }
         }

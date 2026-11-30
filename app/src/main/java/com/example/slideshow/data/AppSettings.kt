@@ -26,6 +26,18 @@ enum class WidgetAlignment {
     END
 }
 
+/** Screen edge where the quick links bar is displayed. */
+enum class QuickLinkBarPosition {
+    TOP,
+    LEFT,
+    RIGHT,
+    BOTTOM
+}
+
+/** Pure orientation-aware accessor used by both the dashboard and the settings UI. */
+fun AppSettings.widgetLayoutFor(isLandscape: Boolean): WidgetLayout =
+    if (isLandscape) landscapeWidgetLayout else portraitWidgetLayout
+
 data class AppSettings(
     val folders: List<ImageFolder> = emptyList(),
     val transitionIntervalSec: Int = 15,
@@ -47,8 +59,10 @@ data class AppSettings(
     val isDateEnabled: Boolean = true,
     val dateFormat: String = "EEEE, d MMMM yyyy",
     val isQuickLinksEnabled: Boolean = true,
+    val quickLinksBarPosition: QuickLinkBarPosition = QuickLinkBarPosition.BOTTOM,
     val isGeocodingEnabled: Boolean = false,
-    val widgetLayout: WidgetLayout = WidgetLayout.STACKED,
+    val portraitWidgetLayout: WidgetLayout = WidgetLayout.STACKED,
+    val landscapeWidgetLayout: WidgetLayout = WidgetLayout.STACKED,
     val widgetAlignment: WidgetAlignment = WidgetAlignment.START,
     val weatherWidgetWidthPercent: Int = 70,
     val calendarWidgetWidthPercent: Int = 80,

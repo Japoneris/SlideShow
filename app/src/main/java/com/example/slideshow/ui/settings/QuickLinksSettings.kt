@@ -43,6 +43,7 @@ import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.CalendarService
 import com.example.slideshow.data.ImageFitMode
 import com.example.slideshow.data.QuickLink
+import com.example.slideshow.data.QuickLinkBarPosition
 import com.example.slideshow.data.SortOrder
 
 
@@ -69,7 +70,7 @@ internal fun QuickLinksSettingsScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Show the quick links button on the dashboard to open the links panel",
+                        text = "Show a compact bar of shortcuts (icon and name) on the selected screen edge",
                         color = AppColors.TextMuted,
                         fontSize = 12.sp
                     )
@@ -87,9 +88,47 @@ internal fun QuickLinksSettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        SettingsSection(title = "Bar position") {
+            Text(
+                text = "Edge of the screen where the quick links bar is shown. The dashboard makes room for it automatically.",
+                color = AppColors.TextMuted,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            listOf(
+                QuickLinkBarPosition.TOP to "Top",
+                QuickLinkBarPosition.LEFT to "Left",
+                QuickLinkBarPosition.RIGHT to "Right",
+                QuickLinkBarPosition.BOTTOM to "Bottom"
+            ).forEach { (position, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onSettingsChanged(settings.copy(quickLinksBarPosition = position))
+                        }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = settings.quickLinksBarPosition == position,
+                        onClick = { onSettingsChanged(settings.copy(quickLinksBarPosition = position)) },
+                        colors = RadioButtonDefaults.colors(
+                            selectedColor = AppColors.Accent,
+                            unselectedColor = AppColors.Border
+                        )
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         SettingsSection(title = "Manage Links") {
             Text(
-                text = "Shortcuts shown in the quick links panel on the dashboard: websites (https://...), phone calls (tel:...) or apps.",
+                text = "Shortcuts shown on the quick links bar: websites (https://...), phone calls (tel:...) or apps.",
                 color = AppColors.TextMuted,
                 fontSize = 12.sp
             )

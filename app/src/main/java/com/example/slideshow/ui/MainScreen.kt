@@ -148,6 +148,7 @@ fun MainScreen(
                 imageCount = images.size,
                 errorMessage = setupMessage
             ),
+            isScanning = isScanning,
             onPickFolder = onPickFolder,
             onOpenSettings = { currentScreen = Screen.SETTINGS }
         )

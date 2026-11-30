@@ -132,7 +132,6 @@ fun FrontpageView(
     var weatherExpanded by remember { mutableStateOf(false) }
     var showWeatherWidget by remember { mutableStateOf(false) }
     var showCalendarWidget by remember { mutableStateOf(false) }
-    var showQuickLinksPanel by remember { mutableStateOf(false) }
     var selectedCalendarEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
     var filteredImages by remember { mutableStateOf(images) }
@@ -191,10 +190,6 @@ fun FrontpageView(
 
     BackHandler(enabled = selectedCalendarEvent != null) {
         selectedCalendarEvent = null
-    }
-
-    BackHandler(enabled = showQuickLinksPanel) {
-        showQuickLinksPanel = false
     }
 
     Box(
@@ -315,8 +310,6 @@ fun FrontpageView(
             showCalendarWidget = showCalendarWidget,
             onToggleWeatherWidget = { showWeatherWidget = !showWeatherWidget },
             onToggleCalendarWidget = { showCalendarWidget = !showCalendarWidget },
-            showQuickLinksPanel = showQuickLinksPanel,
-            onToggleQuickLinksPanel = { showQuickLinksPanel = !showQuickLinksPanel },
             onCalendarEventClick = { selectedCalendarEvent = it },
             onMenuClick = onMenuClick,
             onShowInfo = { showInfoPanel = true }
@@ -345,12 +338,5 @@ fun FrontpageView(
         )
     }
 
-    // Quick links overlay (portrait: right panel, landscape: bottom panel)
-    QuickLinksPanelOverlay(
-        visible = showQuickLinksPanel,
-        links = settings.quickLinks,
-        isLandscape = isLandscape,
-        onClose = { showQuickLinksPanel = false }
-    )
 }
 

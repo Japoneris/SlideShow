@@ -93,8 +93,10 @@ class SettingsRepositoryTest {
             isDateEnabled = false,
             dateFormat = "yyyy-MM-dd",
             isQuickLinksEnabled = false,
+            quickLinksBarPosition = QuickLinkBarPosition.LEFT,
             isGeocodingEnabled = true,
-            widgetLayout = WidgetLayout.SIDE_BY_SIDE,
+            portraitWidgetLayout = WidgetLayout.SIDE_BY_SIDE,
+            landscapeWidgetLayout = WidgetLayout.SIDE_BY_SIDE,
             widgetAlignment = WidgetAlignment.END,
             weatherWidgetWidthPercent = 45,
             calendarWidgetWidthPercent = 65,
@@ -125,8 +127,10 @@ class SettingsRepositoryTest {
         assertEquals(false, loaded.isDateEnabled)
         assertEquals("yyyy-MM-dd", loaded.dateFormat)
         assertEquals(false, loaded.isQuickLinksEnabled)
+        assertEquals(QuickLinkBarPosition.LEFT, loaded.quickLinksBarPosition)
         assertEquals(true, loaded.isGeocodingEnabled)
-        assertEquals(WidgetLayout.SIDE_BY_SIDE, loaded.widgetLayout)
+        assertEquals(WidgetLayout.SIDE_BY_SIDE, loaded.portraitWidgetLayout)
+        assertEquals(WidgetLayout.SIDE_BY_SIDE, loaded.landscapeWidgetLayout)
         assertEquals(WidgetAlignment.END, loaded.widgetAlignment)
         assertEquals(45, loaded.weatherWidgetWidthPercent)
         assertEquals(65, loaded.calendarWidgetWidthPercent)
@@ -148,8 +152,10 @@ class SettingsRepositoryTest {
         assertEquals(true, loaded.isTimeEnabled)
         assertEquals(true, loaded.isDateEnabled)
         assertEquals(true, loaded.isQuickLinksEnabled)
+        assertEquals(QuickLinkBarPosition.BOTTOM, loaded.quickLinksBarPosition)
         assertEquals(false, loaded.isGeocodingEnabled)
-        assertEquals(WidgetLayout.STACKED, loaded.widgetLayout)
+        assertEquals(WidgetLayout.STACKED, loaded.portraitWidgetLayout)
+        assertEquals(WidgetLayout.STACKED, loaded.landscapeWidgetLayout)
         assertEquals(WidgetAlignment.START, loaded.widgetAlignment)
         assertEquals(70, loaded.weatherWidgetWidthPercent)
         assertEquals(80, loaded.calendarWidgetWidthPercent)
@@ -181,14 +187,35 @@ class SettingsRepositoryTest {
         store.putString("sort_order", "NO_SUCH_ORDER")
         store.putString("image_fit_mode", "NO_SUCH_MODE")
         store.putString("widget_layout", "NO_SUCH_LAYOUT")
+        store.putString("portrait_widget_layout", "NO_SUCH_LAYOUT")
+        store.putString("landscape_widget_layout", "NO_SUCH_LAYOUT")
         store.putString("widget_alignment", "NO_SUCH_ALIGNMENT")
+        store.putString("quick_links_bar_position", "NO_SUCH_POSITION")
 
         val loaded = SettingsRepository.load(store)
 
         assertEquals(SortOrder.RANDOM, loaded.sortOrder)
         assertEquals(ImageFitMode.ZOOM, loaded.imageFitMode)
-        assertEquals(WidgetLayout.STACKED, loaded.widgetLayout)
+        assertEquals(WidgetLayout.STACKED, loaded.portraitWidgetLayout)
+        assertEquals(WidgetLayout.STACKED, loaded.landscapeWidgetLayout)
         assertEquals(WidgetAlignment.START, loaded.widgetAlignment)
+        assertEquals(QuickLinkBarPosition.BOTTOM, loaded.quickLinksBarPosition)
+    }
+
+    @Test
+    fun legacyWidgetLayoutSeedsBothOrientations() {
+        val store = InMemoryKeyValueStore()
+        store.putString("widget_layout", "SIDE_BY_SIDE")
+
+        val loaded = SettingsRepository.load(store)
+
+        assertEquals(WidgetLayout.SIDE_BY_SIDE, loaded.portraitWidgetLayout)
+        assertEquals(WidgetLayout.SIDE_BY_SIDE, loaded.landscapeWidgetLayout)
+        // An explicit per-orientation value wins over the legacy key.
+        store.putString("portrait_widget_layout", "STACKED")
+        val updated = SettingsRepository.load(store)
+        assertEquals(WidgetLayout.STACKED, updated.portraitWidgetLayout)
+        assertEquals(WidgetLayout.SIDE_BY_SIDE, updated.landscapeWidgetLayout)
     }
 
     @Test

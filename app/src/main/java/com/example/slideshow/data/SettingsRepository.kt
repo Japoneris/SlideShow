@@ -87,15 +87,23 @@ object SettingsRepository {
     private const val KEY_DATE_ENABLED = "date_enabled"
     private const val KEY_DATE_FORMAT = "date_format"
     private const val KEY_QUICK_LINKS_ENABLED = "quick_links_enabled"
+    private const val KEY_QUICK_LINKS_BAR_POSITION = "quick_links_bar_position"
     private const val KEY_QUICK_LINKS = "quick_links"
     private const val KEY_GEOCODING = "geocoding_enabled"
-    private const val KEY_WIDGET_LAYOUT = "widget_layout"
+    private const val KEY_WIDGET_LAYOUT = "widget_layout" // legacy single layout key
+    private const val KEY_PORTRAIT_WIDGET_LAYOUT = "portrait_widget_layout"
+    private const val KEY_LANDSCAPE_WIDGET_LAYOUT = "landscape_widget_layout"
     private const val KEY_WIDGET_ALIGNMENT = "widget_alignment"
     private const val KEY_WEATHER_WIDGET_WIDTH = "weather_widget_width_percent"
     private const val KEY_CALENDAR_WIDGET_WIDTH = "calendar_widget_width_percent"
 
     fun load(store: SettingsKeyValueStore, seedOverride: Long? = null): AppSettings {
         val defaults = AppSettings()
+        // The old single layout key only exists on upgrades. It seeds both orientations
+        // when the new keys are absent (but not when they hold an explicit value).
+        val legacyLayout = parseEnumOrNull<WidgetLayout>(
+            store.getString(KEY_WIDGET_LAYOUT, null)
+        )
         return AppSettings(
             folders = loadFolders(store, defaults),
             transitionIntervalSec = store.getInt(KEY_INTERVAL, defaults.transitionIntervalSec),
@@ -129,14 +137,20 @@ object SettingsRepository {
             isQuickLinksEnabled = store.getBoolean(
                 KEY_QUICK_LINKS_ENABLED, defaults.isQuickLinksEnabled
             ),
+            quickLinksBarPosition = parseEnum(
+                store.getString(KEY_QUICK_LINKS_BAR_POSITION, defaults.quickLinksBarPosition.name),
+                defaults.quickLinksBarPosition
+            ),
             quickLinks = quickLinksFromJson(store.getString(KEY_QUICK_LINKS, null)),
             isGeocodingEnabled = store.getBoolean(
                 KEY_GEOCODING, defaults.isGeocodingEnabled
             ),
-            widgetLayout = parseEnum(
-                store.getString(KEY_WIDGET_LAYOUT, defaults.widgetLayout.name),
-                defaults.widgetLayout
-            ),
+            portraitWidgetLayout = parseEnumOrNull<WidgetLayout>(
+                store.getString(KEY_PORTRAIT_WIDGET_LAYOUT, null)
+            ) ?: legacyLayout ?: defaults.portraitWidgetLayout,
+            landscapeWidgetLayout = parseEnumOrNull<WidgetLayout>(
+                store.getString(KEY_LANDSCAPE_WIDGET_LAYOUT, null)
+            ) ?: legacyLayout ?: defaults.landscapeWidgetLayout,
             widgetAlignment = parseEnum(
                 store.getString(KEY_WIDGET_ALIGNMENT, defaults.widgetAlignment.name),
                 defaults.widgetAlignment
@@ -177,9 +191,14 @@ object SettingsRepository {
         store.putBoolean(KEY_DATE_ENABLED, settings.isDateEnabled)
         store.putString(KEY_DATE_FORMAT, settings.dateFormat)
         store.putBoolean(KEY_QUICK_LINKS_ENABLED, settings.isQuickLinksEnabled)
+        store.putString(KEY_QUICK_LINKS_BAR_POSITION, settings.quickLinksBarPosition.name)
         store.putString(KEY_QUICK_LINKS, quickLinksToJson(settings.quickLinks))
         store.putBoolean(KEY_GEOCODING, settings.isGeocodingEnabled)
-        store.putString(KEY_WIDGET_LAYOUT, settings.widgetLayout.name)
+        store.putString(KEY_PORTRAIT_WIDGET_LAYOUT, settings.portraitWidgetLayout.name)
+        store.putString(KEY_LANDSCAPE_WIDGET_LAYOUT, settings.landscapeWidgetLayout.name)
+        // Mirror the portrait layout into the legacy key so an older app still has a
+        // valid single-layout setting after a downgrade.
+        store.putString(KEY_WIDGET_LAYOUT, settings.portraitWidgetLayout.name)
         store.putString(KEY_WIDGET_ALIGNMENT, settings.widgetAlignment.name)
         store.putInt(KEY_WEATHER_WIDGET_WIDTH, settings.weatherWidgetWidthPercent)
         store.putInt(KEY_CALENDAR_WIDGET_WIDTH, settings.calendarWidgetWidthPercent)
@@ -200,5 +219,8 @@ object SettingsRepository {
     }
 
     private inline fun <reified T : Enum<T>> parseEnum(name: String?, fallback: T): T =
-        name?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: fallback
+        parseEnumOrNull<T>(name) ?: fallback
+
+    private inline fun <reified T : Enum<T>> parseEnumOrNull(name: String?): T? =
+        name?.let { runCatching { enumValueOf<T>(it) }.getOrNull() }
 }

@@ -86,4 +86,15 @@ class WidgetSizingTest {
         assertEquals(0f, widths.weather, 0.001f)
         assertEquals(0f, widths.calendar, 0.001f)
     }
+
+    @Test
+    fun layoutForOrientationUsesTheMatchingSetting() {
+        val settings = AppSettings(
+            portraitWidgetLayout = WidgetLayout.STACKED,
+            landscapeWidgetLayout = WidgetLayout.SIDE_BY_SIDE
+        )
+
+        assertEquals(WidgetLayout.STACKED, settings.widgetLayoutFor(false))
+        assertEquals(WidgetLayout.SIDE_BY_SIDE, settings.widgetLayoutFor(true))
+    }
 }
