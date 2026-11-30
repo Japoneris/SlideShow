@@ -27,6 +27,18 @@ class PlaybackStateTest {
     }
 
     @Test
+    fun manualPauseSurvivesTagEditorClosing() {
+        var state = PlaybackState()
+            .withReason(PauseReason.MANUAL, true)
+            .withReason(PauseReason.TAG_EDITOR, true)
+
+        state = state.withReason(PauseReason.TAG_EDITOR, false)
+
+        assertFalse(state.isPlaying)
+        assertTrue(state.withReason(PauseReason.MANUAL, false).isPlaying)
+    }
+
+    @Test
     fun manualToggleDoesNotClearOtherReasons() {
         val state = PlaybackState().withReason(PauseReason.SLEEP, true)
         val toggled = state.toggleManual()

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -58,6 +59,12 @@ internal fun SettingsMainScreen(
             title = "Slideshow",
             subtitle = "Folder, interval, order, display mode, subsetting",
             onClick = { onNavigate(SettingsScreen.SLIDESHOW) }
+        )
+        SettingsMenuItem(
+            icon = Icons.Filled.Sell,
+            title = "Image Tags",
+            subtitle = "Add tags by hand or import a JSON file keyed by image hash",
+            onClick = { onNavigate(SettingsScreen.TAGS) }
         )
         SettingsMenuItem(
             icon = Icons.Filled.Link,

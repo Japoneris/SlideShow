@@ -68,9 +68,11 @@ import com.example.slideshow.data.CalendarViewMode
 import com.example.slideshow.data.CalendarService
 import com.example.slideshow.data.ExifMetadata
 import com.example.slideshow.data.GeocodingService
+import com.example.slideshow.data.ImageHashCache
 import com.example.slideshow.data.ImagePresentation
 import com.example.slideshow.data.imagePresentation
 import com.example.slideshow.data.ImageItem
+import com.example.slideshow.data.TagStore
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +103,12 @@ fun FrontpageView(
     weatherInfo: WeatherInfo?,
     isFetchingWeather: Boolean,
     onRefreshWeather: () -> Unit,
+    tagStore: TagStore,
+    tagsVersion: Int,
+    onSaveTag: (ImageItem, String) -> Unit,
+    tagNotice: String?,
+    onTagNoticeShown: () -> Unit,
+    onTagEditorVisibilityChange: (Boolean) -> Unit,
     onMenuClick: () -> Unit
 ) {
     var timeText by remember { mutableStateOf("") }
@@ -133,10 +141,13 @@ fun FrontpageView(
     var showWeatherWidget by remember { mutableStateOf(false) }
     var showCalendarWidget by remember { mutableStateOf(false) }
     var showQuickLinksBar by remember { mutableStateOf(true) }
+    var showTagDialog by remember { mutableStateOf(false) }
     var selectedCalendarEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
     var filteredImages by remember { mutableStateOf(images) }
+    var currentTag by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val tagData = remember(tagsVersion) { tagStore.data }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -150,6 +161,22 @@ fun FrontpageView(
     // Report panel visibility; MainScreen combines it with manual/sleep pauses.
     LaunchedEffect(showInfoPanel) {
         onInfoPanelVisibilityChange(showInfoPanel)
+    }
+
+    // The tag editor is modal: typing must not be interrupted by auto-advance.
+    LaunchedEffect(showTagDialog) {
+        onTagEditorVisibilityChange(showTagDialog)
+    }
+
+    LaunchedEffect(tagNotice) {
+        if (tagNotice != null) {
+            delay(2500)
+            onTagNoticeShown()
+        }
+    }
+
+    BackHandler(enabled = showTagDialog) {
+        showTagDialog = false
     }
 
     // Load the full image metadata when the info panel opens
@@ -177,6 +204,20 @@ fun FrontpageView(
         } else {
             filteredImages = images
         }
+    }
+
+    // Resolve the displayed image's tag from its MD5 hash. Hashing is skipped
+    // until at least one tag exists, and uses the subsetted list when active.
+    LaunchedEffect(filteredImages, currentImageIndex, tagData) {
+        val image = filteredImages.getOrNull(currentImageIndex)
+        if ((tagData.manual.isEmpty() && tagData.imported.isEmpty()) || image == null) {
+            currentTag = null
+            return@LaunchedEffect
+        }
+        val hash = withContext(Dispatchers.IO) {
+            ImageHashCache.md5(context.contentResolver, image)
+        }
+        currentTag = hash?.let { tagStore.displayTag(it) }
     }
 
     BackHandler(enabled = showInfoPanel) {
@@ -294,6 +335,12 @@ fun FrontpageView(
             }
         }
 
+        // Tag for the current image, if any
+        TagOverlay(
+            text = currentTag,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+
         // UI Layer - dashboard top bar, widget buttons and info button are always visible
         DashboardOverlay(
             settings = settings,
@@ -315,8 +362,21 @@ fun FrontpageView(
             onToggleQuickLinksBar = { showQuickLinksBar = !showQuickLinksBar },
             onCalendarEventClick = { selectedCalendarEvent = it },
             onMenuClick = onMenuClick,
-            onShowInfo = { showInfoPanel = true }
+            onShowInfo = { showInfoPanel = true },
+            onEditTag = {
+                showInfoPanel = false
+                showTagDialog = true
+            }
         )
+
+        tagNotice?.let { message ->
+            Snackbar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp),
+                action = { TextButton(onClick = onTagNoticeShown) { Text("OK") } }
+            ) { Text(message) }
+        }
     }
 
     // Image info panel overlay (portrait: bottom panel, landscape: right panel)
@@ -330,6 +390,17 @@ fun FrontpageView(
             isLandscape = isLandscape,
             onClose = { showInfoPanel = false }
         )
+    }
+
+    if (showTagDialog) {
+        filteredImages.getOrNull(currentImageIndex)?.let { image ->
+            TagEditDialog(
+                initialTag = currentTag.orEmpty(),
+                onDismiss = { showTagDialog = false },
+                onSave = { onSaveTag(image, it) },
+                onClear = { onSaveTag(image, "") }
+            )
+        }
     }
 
     // Calendar event details overlay (portrait: bottom panel, landscape: left panel)

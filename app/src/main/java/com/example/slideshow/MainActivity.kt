@@ -24,8 +24,10 @@ import com.example.slideshow.data.FolderPaths
 import com.example.slideshow.data.ImageFolder
 import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.ImageLoader
+import com.example.slideshow.data.ImageHashCache
 import com.example.slideshow.data.SettingsRepository
 import com.example.slideshow.data.SharedPreferencesSettingsStore
+import com.example.slideshow.data.TagStore
 import com.example.slideshow.ui.MainScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity() {
             getSharedPreferences(SettingsRepository.PREFS_NAME, MODE_PRIVATE)
         )
     }
+    private val tagStore by lazy { TagStore(settingsStore) }
 
     // Result launcher for SAF directory picker
     private val openDirectoryLauncher = registerForActivityResult(
@@ -138,12 +141,16 @@ class MainActivity : ComponentActivity() {
                         images = imagesState,
                         isScanning = isScanningState,
                         setupMessage = setupMessageState,
+                        tagStore = tagStore,
                         onSettingsChanged = { updatedSettings ->
                             val foldersChanged = updatedSettings.folders.map { it.uriString } !=
                                 settingsState.folders.map { it.uriString }
                             settingsState = updatedSettings
                             saveSettings()
-                            if (foldersChanged) scanImages()
+                            if (foldersChanged) {
+                                ImageHashCache.clear()
+                                scanImages()
+                            }
                         },
                         onPickFolder = {
                             openDirectoryLauncher.launch(null)

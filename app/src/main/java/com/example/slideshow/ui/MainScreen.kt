@@ -16,11 +16,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.slideshow.data.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 enum class Screen {
@@ -34,10 +37,12 @@ fun MainScreen(
     images: List<ImageItem>,
     isScanning: Boolean,
     setupMessage: String?,
+    tagStore: TagStore,
     onSettingsChanged: (AppSettings) -> Unit,
     onPickFolder: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(Screen.FRONTPAGE) }
+    val context = LocalContext.current
     var weatherInfo by remember { mutableStateOf<WeatherInfo?>(null) }
     var isFetchingWeather by remember { mutableStateOf(false) }
     var weatherRefreshGeneration by remember { mutableIntStateOf(0) }
@@ -47,11 +52,16 @@ fun MainScreen(
     var tempOverrideSleepMode by remember { mutableStateOf(false) }
     var pausedManually by rememberSaveable { mutableStateOf(false) }
     var pausedByInfoPanel by remember { mutableStateOf(false) }
+    var pausedByTagEditor by remember { mutableStateOf(false) }
+
+    var tagsVersion by remember { mutableIntStateOf(0) }
+    var tagNotice by remember { mutableStateOf<String?>(null) }
 
     val playbackState = PlaybackState(
         buildSet {
             if (pausedManually) add(PauseReason.MANUAL)
             if (pausedByInfoPanel) add(PauseReason.INFO_PANEL)
+            if (pausedByTagEditor) add(PauseReason.TAG_EDITOR)
             if (isSleepModeActive) add(PauseReason.SLEEP)
         }
     )
@@ -135,6 +145,21 @@ fun MainScreen(
     val onNextImage = {
         if (sortedImages.isNotEmpty()) {
             currentImageIndex = (currentImageIndex + 1) % sortedImages.size
+        }
+    }
+
+    fun saveTag(image: ImageItem, tag: String) {
+        coroutineScope.launch {
+            val hash = withContext(Dispatchers.IO) {
+                ImageHashCache.md5(context.contentResolver, image)
+            }
+            if (hash == null) {
+                tagNotice = "Could not read this image."
+                return@launch
+            }
+            tagStore.setManual(hash, tag)
+            tagsVersion++
+            tagNotice = if (tag.isBlank()) "Tag removed." else "Tag saved."
         }
     }
 
@@ -223,12 +248,20 @@ fun MainScreen(
                         weatherInfo = weatherInfo,
                         isFetchingWeather = isFetchingWeather,
                         onRefreshWeather = { weatherRefreshGeneration++ },
+                        tagStore = tagStore,
+                        tagsVersion = tagsVersion,
+                        onSaveTag = { image, tag -> saveTag(image, tag) },
+                        tagNotice = tagNotice,
+                        onTagNoticeShown = { tagNotice = null },
+                        onTagEditorVisibilityChange = { pausedByTagEditor = it },
                         onMenuClick = { coroutineScope.launch { drawerState.open() } }
                     )
                 }
                 Screen.SETTINGS -> {
                     SettingsView(
                         settings = settings,
+                        tagStore = tagStore,
+                        onTagsChanged = { tagsVersion++ },
                         onSettingsChanged = onSettingsChanged,
                         onPickFolder = onPickFolder,
                         onBack = { currentScreen = Screen.FRONTPAGE }

@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,7 +115,8 @@ internal fun DashboardOverlay(
     onToggleQuickLinksBar: () -> Unit,
     onCalendarEventClick: (CalendarEvent) -> Unit,
     onMenuClick: () -> Unit,
-    onShowInfo: () -> Unit
+    onShowInfo: () -> Unit,
+    onEditTag: () -> Unit
 ) {
     // The quick links bar occupies one screen edge; the dashboard content is inset
     // on that edge so nothing is hidden behind it.
@@ -245,6 +247,19 @@ internal fun DashboardOverlay(
                                 modifier = Modifier.size(26.dp)
                             )
                         }
+                    }
+                    IconButton(
+                        onClick = onEditTag,
+                        modifier = Modifier
+                            .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
+                            .size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Sell,
+                            contentDescription = "Edit Image Tag",
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                     IconButton(
                         onClick = onShowInfo,
