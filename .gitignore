@@ -23,3 +23,6 @@ local.properties
 
 # Local release artifacts and problem notes
 /versions/
+
+# Full-resolution device captures used by scripts/make_docs_screenshots.py
+/Screenshots/
