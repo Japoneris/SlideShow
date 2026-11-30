@@ -30,23 +30,32 @@
   <main id="main" tabindex="-1">
     <div class="wrap page-head">
       <p class="kicker">Features</p>
-      <h1>A dashboard that feels like your tablet</h1>
-      <p class="lede">Your photos set the scene. The time, the day ahead and the weather stay in view. One tap reaches the apps you use most. Everything runs from folders on the device — no account, no cloud.</p>
-      <p class="section-note"><a href="#photos">Photos</a> · <a href="#agenda">Day ahead</a> · <a href="#weather">Weather</a> · <a href="#shortcuts">Shortcuts</a> · <a href="#tags">Tags</a></p>
+      <h1>Your Home dashboard</h1>
+      <p class="lede">Your photos set the scene. The time, the day ahead and the weather stay in view. One tap reaches the apps you use most. Everything runs from folders on the device.</p>
+      <p class="section-note"><a href="#photos">Photos</a> · <a href="#agenda">Day ahead</a> · <a href="#weather">Weather</a> · <a href="#shortcuts">Shortcuts</a> · <a href="#tags">Tags</a> · <a href="#settings">Settings</a></p>
     </div>
 
     <section class="section" id="photos">
       <div class="wrap section-grid">
         <div>
           <p class="release-tag">01 / Photos</p>
-          <h2>Your photos,<br>not a feed</h2>
-          <p class="section-note">No distraction. Control the feed, enjoy past moments.</p>
+          <h2>Your photos,<br>local first</h2>
+          <p class="section-note">Enjoy past moments. Take the time.</p>
         </div>
         <div>
           <p> SlideShow look at folders you keep on the tablet, including WebDAV mounts. Support multiple folder locations at once.</p>
+          <p>Play/stop button, slide to switch the image, configure the delay between images.</p>
           <p>Choose crop, black borders or a soft blurred background. An orientation filter keeps the screen looking right in portrait or landscape. Swipe to skip, or pause when a picture deserves a longer look.</p>
           <p class="section-note">Settings → Slideshow: folders, interval, order, display mode and orientation.</p>
         </div>
+      </div>
+      <div class="wrap">
+        <figure class="feature-media is-portrait">
+          <img src="screenshots/photo-only-portrait.jpg" alt="Dashboard reduced to the photo, with every widget hidden" width="500" height="800" loading="lazy">
+          <figcaption>Tapping the empty screen hides the widgets and leaves the photo.</figcaption>
+        </figure>
+      </div>
+
       </div>
     </section>
 
@@ -59,8 +68,15 @@
         </div>
         <div>
           <p>When DAVx⁵ syncs a calendar, the next appointments sit beside the clock. Day, week and month views are a tap away; the dashboard itself stays uncluttered.</p>
+          <p>Read only. Edits are done in dedicated calendar apps. DavX sync it accross your devices.</p>
           <p class="section-note">Settings → Agenda grants read access. Accounts and calendars are managed in DAVx⁵.</p>
         </div>
+      </div>
+      <div class="wrap">
+        <figure class="feature-media is-portrait">
+          <img src="screenshots/agenda-portrait.jpg" alt="Agenda widget in portrait with the details of a selected calendar event" width="500" height="800" loading="lazy">
+          <figcaption>Open an event to read its details.</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -73,8 +89,15 @@
         </div>
         <div>
           <p>An optional three-day forecast sits beside the clock. Type a place once; the widget refreshes every 30 minutes. Switch it off and the dashboard carries on as before.</p>
+          <p>Provide the latitude and longitude in the settings.</p>
           <p class="section-note">Settings → Weather.</p>
         </div>
+      </div>
+      <div class="wrap">
+        <figure class="feature-media is-portrait">
+          <img src="screenshots/weather-portrait-v2.jpg" alt="Weather widget in portrait showing the current temperature, conditions and forecast" width="500" height="800" loading="lazy">
+          <figcaption>One place is enough; the coordinates are stored locally.</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -82,14 +105,20 @@
       <div class="wrap section-grid">
         <div>
           <p class="release-tag">04 / Shortcuts</p>
-          <h2>One tap to wherever you were going</h2>
+          <h2>One tap to go</h2>
           <p class="section-note">Links are opened only when you tap them.</p>
         </div>
         <div>
           <p>A URI is simply an Android shortcut to an app or an action. <code>tel:</code> calls someone, <code>mailto:</code> opens your mail app, <code>geo:</code> opens maps, and a calendar app's own link can take you straight to the agenda. Web links work too, as do other app links your tablet understands.</p>
-          <p>Put the handful you reach for every day on the edge of the screen, with names and colours you choose. The bar can be hidden in a tap when you want the photos to themselves.</p>
-          <p class="section-note">Settings → Quick Links manages the entries, edge, size and colour.</p>
+          <p>Put the handful you reach for every day on the edge of the screen, with names and colours you choose. Pick the edge the bar sits on, its opacity and its size. The bar can be hidden in a tap when you want the photos to themselves.</p>
+          <p class="section-note">Settings → Quick Links manages the entries, edge, size, opacity and colour.</p>
         </div>
+      </div>
+      <div class="wrap">
+        <figure class="feature-media is-portrait">
+          <img src="screenshots/settings-quick-links.jpg" alt="Quick Links settings screen listing configured links with their URI, name and colour" width="500" height="800" loading="lazy">
+          <figcaption>Each entry is a URI, a name and a colour.</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -104,6 +133,39 @@
           <p>You can tag images with a short label that appears as the slideshow runs. Tags are saved as JSON — <code>{"md5hash": "my img tag"}</code> — keyed by the image's fingerprint, so renaming or moving a photo keeps its label.</p>
           <p>Add tags by hand while looking at a photo, or upload a JSON file for the whole collection; a language model can help write it. Uploads add to what you already have, and overwrite only when you ask for it. Export the same JSON any time to carry your tags to another device.</p>
           <p class="section-note">Settings → Image Tags.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="settings">
+      <div class="wrap">
+        <h2>Every part of the dashboard has a settings screen</h2>
+        <p class="section-note">Open the menu from the hamburger button; each screen saves as you edit it.</p>
+        <div class="gallery gallery-settings">
+          <figure>
+            <img src="screenshots/menu-portrait.jpg" alt="Side menu opened from the hamburger button, listing the settings screens" width="500" height="800" loading="lazy">
+            <figcaption>Settings drawer</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/settings-main.jpg" alt="Settings menu listing Slideshow, Image Tags, Quick Links, Widgets, Weather and Agenda" width="1024" height="640" loading="lazy">
+            <figcaption>Settings menu</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/settings-slideshow.jpg" alt="Slideshow settings: photo sources, interval, sort order and display mode" width="500" height="800" loading="lazy">
+            <figcaption>Slideshow</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/settings-widget.jpg" alt="Widget settings: arrangement, alignment and width of the weather and agenda widgets" width="500" height="800" loading="lazy">
+            <figcaption>Widgets</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/settings-weather.jpg" alt="Weather settings with the widget switch and the configured location" width="500" height="800" loading="lazy">
+            <figcaption>Weather</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/settings-agenda.jpg" alt="Agenda settings with the calendar widget switch and calendar access" width="500" height="800" loading="lazy">
+            <figcaption>Agenda</figcaption>
+          </figure>
         </div>
       </div>
     </section>

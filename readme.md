@@ -63,12 +63,14 @@ For all these reason, I decided to build a better app. This can run in a very ch
 Device captures from a 10-inch tablet, downscaled for a quick preview:
 
 <p align="center">
-  <img src="docs/screenshots/frontpage-landscape.jpg" alt="Slideshow in landscape" width="420">
+  <img src="docs/screenshots/dashboard-landscape.jpg" alt="Dashboard in landscape" width="420">
   <img src="docs/screenshots/weather-landscape.jpg" alt="Weather widget" width="420">
   <img src="docs/screenshots/agenda-landscape.jpg" alt="Calendar widget" width="420">
 </p>
 <p align="center">
-  <img src="docs/screenshots/frontpage-portrait.jpg" alt="Slideshow in portrait" width="260">
+  <img src="docs/screenshots/dashboard-portrait.jpg" alt="Dashboard in portrait" width="260">
+  <img src="docs/screenshots/menu-portrait.jpg" alt="Menu and settings access" width="260">
+  <img src="docs/screenshots/image-info-portrait.jpg" alt="Image info panel" width="260">
 </p>
 
 The full set used for F-Droid metadata is in

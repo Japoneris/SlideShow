@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Your Home Dashboard — SlideShow</title>
-  <meta name="description" content="Turn an Android tablet into your home dashboard: clock, date, weather, agenda and quick links over a rotating photo backdrop. No account, no cloud service.">
+  <meta name="description" content="Turn an Android tablet into your home dashboard: clock, date, weather, agenda and quick links over a rotating photo backdrop.">
   <link rel="icon" href="logo.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -31,8 +31,8 @@
     <section class="wrap hero">
       <div>
         <p class="kicker">Android tablet home dashboard · MIT licensed</p>
-        <h1>Your home dashboard, always on.</h1>
-        <p class="lede">SlideShow turns a tablet into a home dashboard that stays on: the time, date, weather and agenda remain in view while your photos cycle behind them. No account, no cloud service, no tracking.</p>
+        <h1>Your home dashboard.</h1>
+        <p class="lede">SlideShow turns a tablet into a home dashboard that stays on: the time, date, weather and agenda remain in view while your photos cycle behind them.</p>
         <div class="actions">
           <a class="btn btn-primary" href="install.html">Install the app</a>
           <a class="btn btn-secondary" href="#screens">See the screens</a>
@@ -44,7 +44,7 @@
         </ul>
       </div>
       <figure class="hero-figure">
-        <img src="screenshots/frontpage-landscape.jpg" alt="Home dashboard with clock and widgets visible over a photo in landscape" width="640" height="400">
+        <img src="screenshots/dashboard-landscape.jpg" alt="Landscape home dashboard: clock and date at the top, weather and agenda widgets beside a winter photo, and a bar of quick links" width="1024" height="640">
         <figcaption>The dashboard stays visible while the photo backdrop changes.</figcaption>
       </figure>
     </section>
@@ -52,8 +52,8 @@
     <section class="section">
       <div class="wrap section-grid">
         <div>
-          <h2>Built for an always-on tablet</h2>
-          <p class="section-note">The dashboard is the point of the app; the slideshow is one of its features. Local folders come first, with no subscription and no private sync service.</p>
+          <h2>All you need to know to enjoy your day</h2>
+          <p class="section-note">Remember past events, verify if you need to pick an umbrella, check if you need to pick your kid to an appointment. <br> That's all you need. Enjoy your day!</p>
         </div>
         <ol class="step-list">
           <li>
@@ -92,25 +92,39 @@
 
     <section class="section" id="screens">
       <div class="wrap">
-        <h2>Four views of the same tablet</h2>
-        <p class="section-note">Device captures from a tablet.</p>
-        <div class="gallery">
+        <h2>The dashboard on a tablet</h2>
+        <p class="section-note">Device captures, grouped by screen orientation. Every widget is optional: the dashboard can be reduced to the photo alone.</p>
+
+        <h3 class="gallery-label">Landscape</h3>
+        <div class="gallery gallery-landscape">
           <figure>
-            <img src="screenshots/frontpage-landscape.jpg" alt="Landscape dashboard with the clock over a photo" width="640" height="400" loading="lazy">
-            <figcaption>Landscape — dashboard and photo</figcaption>
+            <img src="screenshots/dashboard-landscape.jpg" alt="Landscape dashboard with clock and date, weather and agenda widgets, and a quick-links bar over a winter photo" width="1024" height="640" loading="lazy">
+            <figcaption>Everything in view: clock, weather, agenda, quick links</figcaption>
           </figure>
           <figure>
-            <img src="screenshots/weather-landscape.jpg" alt="Weather widget showing current conditions and forecast" width="640" height="400" loading="lazy">
-            <figcaption>Landscape — weather widget</figcaption>
+            <img src="screenshots/weather-landscape.jpg" alt="Weather widget showing current conditions and a three-day forecast" width="1024" height="640" loading="lazy">
+            <figcaption>Weather widget</figcaption>
+          </figure>
+        </div>
+
+        <h3 class="gallery-label">Portrait</h3>
+        <div class="gallery gallery-portrait">
+          <figure>
+            <img src="screenshots/photo-only-portrait.jpg" alt="Portrait dashboard reduced to the photo, with the widgets hidden" width="500" height="800" loading="lazy">
+            <figcaption>Photo only, widgets hidden</figcaption>
           </figure>
           <figure>
-            <img src="screenshots/agenda-landscape.jpg" alt="Calendar widget showing the agenda" width="640" height="400" loading="lazy">
-            <figcaption>Landscape — agenda widget</figcaption>
+            <img src="screenshots/weather-portrait-v2.jpg" alt="Image info panel showing file name, dates, resolution and camera details" width="500" height="800" loading="lazy">
+            <figcaption>Image info panel</figcaption>
           </figure>
           <figure>
-            <img src="screenshots/frontpage-portrait.jpg" alt="Portrait dashboard view" width="400" height="640" loading="lazy">
-            <figcaption>Portrait — dashboard</figcaption>
+            <img src="screenshots/dashboard-portrait.jpg" alt="Portrait dashboard with agenda and weather widgets over a winter photo" width="500" height="800" loading="lazy">
+            <figcaption>Dashboard in portrait</figcaption>
           </figure>
+          <figure>
+            <img src="screenshots/both-portrait.jpg" alt="All widgets on" width="500" height="800" loading="lazy">
+            <figcaption>Dashboard with all widgets</figcaption>
+          </figure>          
         </div>
       </div>
     </section>
@@ -118,7 +132,7 @@
     <section class="section">
       <div class="wrap section-grid">
         <div>
-          <h2>No account. No cloud.</h2>
+          <h2>No account. No cloud. No lock</h2>
         </div>
         <div class="prose">
           <p>The dashboard works from local folders and does not upload the photo collection. It contains no analytics, advertising, Firebase or Google Play Services. Calendar access is read-only, and calendar sync is performed separately by DAVx⁵.</p>
