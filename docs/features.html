@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features — SlideShow home dashboard</title>
+  <meta name="description" content="What can be configured in the SlideShow home dashboard: slideshow, agenda sync, weather and quick links.">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="SlideShow home">
+        <img src="logo.png" alt="" width="44" height="44">
+        <span>SlideShow</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="features.html" aria-current="page">Features</a>
+        <a href="install.html">Install</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap page-head">
+      <p class="kicker">Configuration guide</p>
+      <h1>What you can configure</h1>
+      <p class="lede">The dashboard has four main parts. Each can be enabled or disabled, and each is configured from the hamburger menu → Settings. The Widgets sub-menu controls layout and alignment for both screen orientations.</p>
+      <p class="section-note"><a href="#slideshow">Slideshow</a> · <a href="#agenda">Agenda sync</a> · <a href="#weather">Weather</a> · <a href="#quick-links">Quick links</a></p>
+    </div>
+
+    <section class="section" id="slideshow">
+      <div class="wrap section-grid">
+        <div>
+          <p class="release-tag">01 / Slideshow</p>
+          <h2>Photos as the backdrop</h2>
+          <p class="section-note">The photo collection stays on the device. The dashboard remains visible above it.</p>
+        </div>
+        <div>
+          <p>Photos are read from folders chosen with the Android document picker. Nested folders and WebDAV mounts from DAVx⁵ are supported, and duplicates in overlapping folders are shown once.</p>
+          <h3>What you can configure</h3>
+          <ul>
+            <li><strong>Folders:</strong> add or remove photo collections from Settings → Slideshow.</li>
+            <li><strong>Interval:</strong> 15 seconds, 30 seconds or a custom value.</li>
+            <li><strong>Order:</strong> file name, date added, EXIF capture date or random.</li>
+            <li><strong>Display mode:</strong> Zoom (crop), Black Border (fit) or Blurred Background.</li>
+            <li><strong>Orientation filter:</strong> show only landscape or only portrait photos; the display mode still applies.</li>
+            <li><strong>Playback:</strong> play/pause, plus left and right swipes. A manual pause survives opening other panels and screens.</li>
+            <li><strong>Image info:</strong> resolution, file size, dates and EXIF camera/GPS details. Place names from GPS coordinates are off until enabled.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="agenda">
+      <div class="wrap section-grid">
+        <div>
+          <p class="release-tag">02 / Agenda sync</p>
+          <h2>Calendar events, read-only</h2>
+          <p class="section-note">Syncing is handled by DAVx⁵; SlideShow only displays what is in the Android calendar provider.</p>
+        </div>
+        <div>
+          <p>To show events from a CalDAV server such as Nextcloud, Radicale or Baikal, install DAVx⁵ on the tablet, add the account there, select the calendars to sync, then grant SlideShow read access under Settings → Agenda. Events cannot be edited from this app.</p>
+          <h3>What you can configure</h3>
+          <ul>
+            <li><strong>Widget:</strong> enable or disable the calendar button and widget.</li>
+            <li><strong>Access:</strong> grant or deny read access to the Android calendar provider.</li>
+            <li><strong>Views:</strong> day, week and month; tap a day for its events, then an event for details.</li>
+            <li><strong>Account setup:</strong> server URL, credentials and collection selection are configured in DAVx⁵, not in SlideShow.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="weather">
+      <div class="wrap section-grid">
+        <div>
+          <p class="release-tag">03 / Weather</p>
+          <h2>Current conditions and forecast</h2>
+          <p class="section-note">Provided by Open-Meteo. No API key and no automatic device location.</p>
+        </div>
+        <div>
+          <p>The weather widget shows current conditions and a three-day forecast for a location entered in Settings → Weather. It is optional; the dashboard works fully without it.</p>
+          <h3>What you can configure</h3>
+          <ul>
+            <li><strong>Widget:</strong> enable or disable it from the dashboard settings.</li>
+            <li><strong>Location:</strong> a city label plus latitude and longitude, entered manually.</li>
+            <li><strong>Refresh:</strong> one fetch at startup or location change, then every 30 minutes; a manual refresh is also available.</li>
+            <li><strong>Layout:</strong> widget width and layout under Settings → Widgets, separately for portrait and landscape.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quick-links">
+      <div class="wrap section-grid">
+        <div>
+          <p class="release-tag">04 / Quick links</p>
+          <h2>One tap to the things you use</h2>
+          <p class="section-note">A compact bar of icons and names; links are never opened automatically.</p>
+        </div>
+        <div>
+          <p>Quick links appear as a bar on a chosen screen edge. Each item shows its icon and name; tapping it opens the address. Links are managed under Settings → Quick Links.</p>
+          <h3>What you can configure</h3>
+          <ul>
+            <li><strong>Entries:</strong> add, edit, delete and reorder links with a display name and a URI such as <code>https://…</code> or <code>tel:…</code>.</li>
+            <li><strong>Appearance:</strong> choose an icon and a colour from the palette, or enter a custom colour hex value.</li>
+            <li><strong>Position:</strong> top, left, right or bottom edge.</li>
+            <li><strong>Opacity:</strong> bar background from 10% to 100%, so more of the photo stays visible.</li>
+            <li><strong>Visibility:</strong> the Link button in the dashboard shows or hides the bar without changing settings.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <p><a href="install.html">Installation instructions →</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>SlideShow · MIT License · <a href="https://github.com/Japoneris/SlideShow">Source code</a></p>
+      <p><a href="changelog.html">Changelog</a> · <a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/architecture.md">Architecture notes</a></p>
+    </div>
+  </footer>
+</body>
+</html>
