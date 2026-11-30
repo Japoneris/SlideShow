@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.slideshow.data.QuickLink
 import com.example.slideshow.data.QuickLinkBarPosition
+import com.example.slideshow.data.quickLinksBarAlpha
 
 // Icon palette offered when editing a quick link; the key is persisted in settings.
 // An unknown/null key falls back to the link icon.
@@ -114,6 +115,7 @@ fun iconTintFor(background: Color): Color =
 fun QuickLinksBar(
     links: List<QuickLink>,
     position: QuickLinkBarPosition,
+    opacityPercent: Int,
     modifier: Modifier = Modifier
 ) {
     if (links.isEmpty()) return
@@ -121,35 +123,54 @@ fun QuickLinksBar(
     val vertical = position == QuickLinkBarPosition.LEFT || position == QuickLinkBarPosition.RIGHT
     val scrollState = rememberScrollState()
 
-    Box(
-        modifier = modifier
-            .background(AppColors.Panel, RoundedCornerShape(12.dp))
-            .pointerInput(Unit) { detectTapGestures { } } // Keep root tap-to-dismiss from acting on bar taps
-    ) {
-        if (vertical) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(vertical = 8.dp)
-                    .verticalScroll(scrollState),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                links.forEach { link ->
-                    QuickLinkBarItem(link = link, onClick = { openQuickLink(context, link) })
-                }
-            }
+    BoxWithConstraints(modifier = modifier) {
+        // The background stops at the last icon instead of covering the whole edge.
+        val crossAxis = if (vertical) {
+            minOf((links.size * 64 + 12).dp, maxHeight - 24.dp)
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 8.dp)
-                    .horizontalScroll(scrollState),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                links.forEach { link ->
-                    QuickLinkBarItem(link = link, onClick = { openQuickLink(context, link) })
+            minOf((links.size * 76 + 12).dp, maxWidth - 24.dp)
+        }
+        val barModifier = if (vertical) {
+            Modifier.width(80.dp).height(crossAxis)
+        } else {
+            Modifier.height(88.dp).width(crossAxis)
+        }
+
+        Box(
+            modifier = barModifier
+                .background(
+                    AppColors.Panel.copy(alpha = quickLinksBarAlpha(opacityPercent)),
+                    RoundedCornerShape(12.dp)
+                )
+                .clip(RoundedCornerShape(12.dp))
+                .pointerInput(Unit) { detectTapGestures { } }, // Keep root tap-to-dismiss from acting on bar taps
+            contentAlignment = if (vertical) Alignment.TopCenter else Alignment.CenterStart
+        ) {
+            if (vertical) {
+                Column(
+                    modifier = Modifier
+                        .height(crossAxis)
+                        .padding(vertical = 8.dp)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    links.forEach { link ->
+                        QuickLinkBarItem(link = link, onClick = { openQuickLink(context, link) })
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .width(crossAxis)
+                        .padding(horizontal = 8.dp)
+                        .horizontalScroll(scrollState),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    links.forEach { link ->
+                        QuickLinkBarItem(link = link, onClick = { openQuickLink(context, link) })
+                    }
                 }
             }
         }

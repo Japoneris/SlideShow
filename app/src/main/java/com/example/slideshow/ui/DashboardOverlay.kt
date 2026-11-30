@@ -110,21 +110,24 @@ internal fun DashboardOverlay(
     showCalendarWidget: Boolean,
     onToggleWeatherWidget: () -> Unit,
     onToggleCalendarWidget: () -> Unit,
+    showQuickLinksBar: Boolean,
+    onToggleQuickLinksBar: () -> Unit,
     onCalendarEventClick: (CalendarEvent) -> Unit,
     onMenuClick: () -> Unit,
     onShowInfo: () -> Unit
 ) {
     // The quick links bar occupies one screen edge; the dashboard content is inset
     // on that edge so nothing is hidden behind it.
-    val showQuickLinksBar = settings.isQuickLinksEnabled && settings.quickLinks.isNotEmpty()
+    val showBar = settings.isQuickLinksEnabled && showQuickLinksBar &&
+        settings.quickLinks.isNotEmpty()
     val barPosition = settings.quickLinksBarPosition
     val barThickness = 88.dp
     val basePadding = 24.dp
     val contentPadding = PaddingValues(
-        start = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.LEFT) barThickness else 0.dp,
-        top = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.TOP) barThickness else 0.dp,
-        end = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.RIGHT) barThickness else 0.dp,
-        bottom = basePadding + if (showQuickLinksBar && barPosition == QuickLinkBarPosition.BOTTOM) barThickness else 0.dp
+        start = basePadding + if (showBar && barPosition == QuickLinkBarPosition.LEFT) barThickness else 0.dp,
+        top = basePadding + if (showBar && barPosition == QuickLinkBarPosition.TOP) barThickness else 0.dp,
+        end = basePadding + if (showBar && barPosition == QuickLinkBarPosition.RIGHT) barThickness else 0.dp,
+        bottom = basePadding + if (showBar && barPosition == QuickLinkBarPosition.BOTTOM) barThickness else 0.dp
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -224,6 +227,21 @@ internal fun DashboardOverlay(
                                 imageVector = Icons.Filled.Cloud,
                                 contentDescription = "Toggle Weather Widget",
                                 tint = if (showWeatherWidget) AppColors.Accent else Color.White,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    if (settings.isQuickLinksEnabled && settings.quickLinks.isNotEmpty()) {
+                        IconButton(
+                            onClick = onToggleQuickLinksBar,
+                            modifier = Modifier
+                                .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
+                                .size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Link,
+                                contentDescription = if (showBar) "Hide Quick Links" else "Show Quick Links",
+                                tint = if (showBar) AppColors.Accent else Color.White,
                                 modifier = Modifier.size(26.dp)
                             )
                         }
@@ -342,29 +360,26 @@ internal fun DashboardOverlay(
             }
         }
 
-        if (showQuickLinksBar) {
+        if (showBar) {
             val barModifier = when (barPosition) {
                 QuickLinkBarPosition.TOP -> Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(barThickness)
+                    .align(Alignment.TopStart)
+                    .padding(start = 12.dp, top = 12.dp)
                 QuickLinkBarPosition.BOTTOM -> Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(barThickness)
+                    .align(Alignment.BottomStart)
+                    .padding(start = 12.dp, bottom = 12.dp)
                 QuickLinkBarPosition.LEFT -> Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxHeight()
-                    .width(barThickness)
+                    .align(Alignment.TopStart)
+                    .padding(top = 12.dp)
                 QuickLinkBarPosition.RIGHT -> Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .width(barThickness)
+                    .align(Alignment.TopEnd)
+                    .padding(top = 12.dp)
             }
             QuickLinksBar(
                 links = settings.quickLinks,
                 position = barPosition,
-                modifier = barModifier.padding(4.dp)
+                opacityPercent = settings.quickLinksBarOpacityPercent,
+                modifier = barModifier
             )
         }
     }

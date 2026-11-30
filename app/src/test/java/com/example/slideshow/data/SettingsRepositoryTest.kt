@@ -94,6 +94,7 @@ class SettingsRepositoryTest {
             dateFormat = "yyyy-MM-dd",
             isQuickLinksEnabled = false,
             quickLinksBarPosition = QuickLinkBarPosition.LEFT,
+            quickLinksBarOpacityPercent = 35,
             isGeocodingEnabled = true,
             portraitWidgetLayout = WidgetLayout.SIDE_BY_SIDE,
             landscapeWidgetLayout = WidgetLayout.SIDE_BY_SIDE,
@@ -128,6 +129,7 @@ class SettingsRepositoryTest {
         assertEquals("yyyy-MM-dd", loaded.dateFormat)
         assertEquals(false, loaded.isQuickLinksEnabled)
         assertEquals(QuickLinkBarPosition.LEFT, loaded.quickLinksBarPosition)
+        assertEquals(35, loaded.quickLinksBarOpacityPercent)
         assertEquals(true, loaded.isGeocodingEnabled)
         assertEquals(WidgetLayout.SIDE_BY_SIDE, loaded.portraitWidgetLayout)
         assertEquals(WidgetLayout.SIDE_BY_SIDE, loaded.landscapeWidgetLayout)
@@ -153,6 +155,7 @@ class SettingsRepositoryTest {
         assertEquals(true, loaded.isDateEnabled)
         assertEquals(true, loaded.isQuickLinksEnabled)
         assertEquals(QuickLinkBarPosition.BOTTOM, loaded.quickLinksBarPosition)
+        assertEquals(45, loaded.quickLinksBarOpacityPercent)
         assertEquals(false, loaded.isGeocodingEnabled)
         assertEquals(WidgetLayout.STACKED, loaded.portraitWidgetLayout)
         assertEquals(WidgetLayout.STACKED, loaded.landscapeWidgetLayout)
@@ -253,5 +256,19 @@ class SettingsRepositoryTest {
 
         assertEquals(WidgetSizing.MAX_WIDTH_PERCENT, loaded.weatherWidgetWidthPercent)
         assertEquals(WidgetSizing.MIN_WIDTH_PERCENT, loaded.calendarWidgetWidthPercent)
+    }
+
+    @Test
+    fun outOfRangeQuickLinksBarOpacityIsClampedOnLoad() {
+        val store = InMemoryKeyValueStore()
+        store.putInt("quick_links_bar_opacity", 250)
+
+        val loaded = SettingsRepository.load(store)
+
+        assertEquals(QUICK_LINKS_BAR_MAX_OPACITY, loaded.quickLinksBarOpacityPercent)
+        assertEquals(1f, quickLinksBarAlpha(loaded.quickLinksBarOpacityPercent), 0.0001f)
+
+        store.putInt("quick_links_bar_opacity", -5)
+        assertEquals(QUICK_LINKS_BAR_MIN_OPACITY, SettingsRepository.load(store).quickLinksBarOpacityPercent)
     }
 }

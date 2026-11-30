@@ -44,7 +44,10 @@ import com.example.slideshow.data.CalendarService
 import com.example.slideshow.data.ImageFitMode
 import com.example.slideshow.data.QuickLink
 import com.example.slideshow.data.QuickLinkBarPosition
+import com.example.slideshow.data.QUICK_LINKS_BAR_MAX_OPACITY
+import com.example.slideshow.data.QUICK_LINKS_BAR_MIN_OPACITY
 import com.example.slideshow.data.SortOrder
+import kotlin.math.roundToInt
 
 
 @Composable
@@ -122,6 +125,46 @@ internal fun QuickLinksSettingsScreen(
                     Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        SettingsSection(title = "Bar appearance") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Bar background opacity",
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "${settings.quickLinksBarOpacityPercent}%",
+                    color = AppColors.Accent,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = "Lower values make the bar more transparent so the photo stays visible behind it.",
+                color = AppColors.TextMuted,
+                fontSize = 12.sp
+            )
+            Slider(
+                value = settings.quickLinksBarOpacityPercent.toFloat(),
+                onValueChange = {
+                    onSettingsChanged(
+                        settings.copy(quickLinksBarOpacityPercent = it.roundToInt())
+                    )
+                },
+                valueRange = QUICK_LINKS_BAR_MIN_OPACITY.toFloat()..QUICK_LINKS_BAR_MAX_OPACITY.toFloat(),
+                steps = QUICK_LINKS_BAR_MAX_OPACITY - QUICK_LINKS_BAR_MIN_OPACITY - 1,
+                colors = SliderDefaults.colors(
+                    thumbColor = AppColors.Accent,
+                    activeTrackColor = AppColors.Accent
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

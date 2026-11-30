@@ -7,25 +7,28 @@ class ImagePresentationTest {
 
     @Test
     fun zoomAndBlackBorderMapToTheirOwnPresentations() {
-        assertEquals(ImagePresentation.CROP, imagePresentation(ImageFitMode.ZOOM, false))
+        assertEquals(ImagePresentation.CROP, imagePresentation(ImageFitMode.ZOOM))
         assertEquals(
             ImagePresentation.FIT_ON_BLACK,
-            imagePresentation(ImageFitMode.BLACK_BORDER, false)
+            imagePresentation(ImageFitMode.BLACK_BORDER)
         )
     }
 
     @Test
-    fun blurredBackgroundModeIsSelectedWhenSubsettingIsOff() {
+    fun blurredBackgroundMapsToItsOwnPresentation() {
         assertEquals(
             ImagePresentation.BLURRED_BACKGROUND,
-            imagePresentation(ImageFitMode.BLURRED_BACKGROUND, false)
+            imagePresentation(ImageFitMode.BLURRED_BACKGROUND)
         )
     }
 
     @Test
-    fun subsettingOverridesEveryDisplayMode() {
-        ImageFitMode.values().forEach { mode ->
-            assertEquals(ImagePresentation.CROP, imagePresentation(mode, true))
-        }
+    fun everyDisplayModeKeepsItsOwnPresentation() {
+        val expected = listOf(
+            ImagePresentation.CROP,
+            ImagePresentation.FIT_ON_BLACK,
+            ImagePresentation.BLURRED_BACKGROUND
+        )
+        assertEquals(expected, ImageFitMode.values().map { imagePresentation(it) })
     }
 }

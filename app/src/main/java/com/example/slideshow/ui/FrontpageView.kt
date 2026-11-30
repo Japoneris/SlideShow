@@ -132,6 +132,7 @@ fun FrontpageView(
     var weatherExpanded by remember { mutableStateOf(false) }
     var showWeatherWidget by remember { mutableStateOf(false) }
     var showCalendarWidget by remember { mutableStateOf(false) }
+    var showQuickLinksBar by remember { mutableStateOf(true) }
     var selectedCalendarEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
     var filteredImages by remember { mutableStateOf(images) }
@@ -244,7 +245,7 @@ fun FrontpageView(
         // Full-screen image
         val selectedImage = filteredImages.getOrNull(currentImageIndex) ?: images.firstOrNull()
         if (selectedImage != null) {
-            when (imagePresentation(settings.imageFitMode, settings.imageSubsettingEnabled)) {
+            when (imagePresentation(settings.imageFitMode)) {
                 ImagePresentation.CROP -> AsyncImage(
                     model = selectedImage.uri,
                     contentDescription = null,
@@ -310,6 +311,8 @@ fun FrontpageView(
             showCalendarWidget = showCalendarWidget,
             onToggleWeatherWidget = { showWeatherWidget = !showWeatherWidget },
             onToggleCalendarWidget = { showCalendarWidget = !showCalendarWidget },
+            showQuickLinksBar = showQuickLinksBar,
+            onToggleQuickLinksBar = { showQuickLinksBar = !showQuickLinksBar },
             onCalendarEventClick = { selectedCalendarEvent = it },
             onMenuClick = onMenuClick,
             onShowInfo = { showInfoPanel = true }

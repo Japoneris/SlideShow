@@ -88,6 +88,7 @@ object SettingsRepository {
     private const val KEY_DATE_FORMAT = "date_format"
     private const val KEY_QUICK_LINKS_ENABLED = "quick_links_enabled"
     private const val KEY_QUICK_LINKS_BAR_POSITION = "quick_links_bar_position"
+    private const val KEY_QUICK_LINKS_BAR_OPACITY = "quick_links_bar_opacity"
     private const val KEY_QUICK_LINKS = "quick_links"
     private const val KEY_GEOCODING = "geocoding_enabled"
     private const val KEY_WIDGET_LAYOUT = "widget_layout" // legacy single layout key
@@ -141,6 +142,9 @@ object SettingsRepository {
                 store.getString(KEY_QUICK_LINKS_BAR_POSITION, defaults.quickLinksBarPosition.name),
                 defaults.quickLinksBarPosition
             ),
+            quickLinksBarOpacityPercent = clampQuickLinksBarOpacity(
+                store.getInt(KEY_QUICK_LINKS_BAR_OPACITY, defaults.quickLinksBarOpacityPercent)
+            ),
             quickLinks = quickLinksFromJson(store.getString(KEY_QUICK_LINKS, null)),
             isGeocodingEnabled = store.getBoolean(
                 KEY_GEOCODING, defaults.isGeocodingEnabled
@@ -192,6 +196,10 @@ object SettingsRepository {
         store.putString(KEY_DATE_FORMAT, settings.dateFormat)
         store.putBoolean(KEY_QUICK_LINKS_ENABLED, settings.isQuickLinksEnabled)
         store.putString(KEY_QUICK_LINKS_BAR_POSITION, settings.quickLinksBarPosition.name)
+        store.putInt(
+            KEY_QUICK_LINKS_BAR_OPACITY,
+            clampQuickLinksBarOpacity(settings.quickLinksBarOpacityPercent)
+        )
         store.putString(KEY_QUICK_LINKS, quickLinksToJson(settings.quickLinks))
         store.putBoolean(KEY_GEOCODING, settings.isGeocodingEnabled)
         store.putString(KEY_PORTRAIT_WIDGET_LAYOUT, settings.portraitWidgetLayout.name)

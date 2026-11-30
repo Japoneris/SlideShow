@@ -34,6 +34,15 @@ enum class QuickLinkBarPosition {
     BOTTOM
 }
 
+const val QUICK_LINKS_BAR_MIN_OPACITY = 10
+const val QUICK_LINKS_BAR_MAX_OPACITY = 100
+
+fun clampQuickLinksBarOpacity(value: Int): Int =
+    value.coerceIn(QUICK_LINKS_BAR_MIN_OPACITY, QUICK_LINKS_BAR_MAX_OPACITY)
+
+fun quickLinksBarAlpha(opacityPercent: Int): Float =
+    clampQuickLinksBarOpacity(opacityPercent) / 100f
+
 /** Pure orientation-aware accessor used by both the dashboard and the settings UI. */
 fun AppSettings.widgetLayoutFor(isLandscape: Boolean): WidgetLayout =
     if (isLandscape) landscapeWidgetLayout else portraitWidgetLayout
@@ -60,6 +69,7 @@ data class AppSettings(
     val dateFormat: String = "EEEE, d MMMM yyyy",
     val isQuickLinksEnabled: Boolean = true,
     val quickLinksBarPosition: QuickLinkBarPosition = QuickLinkBarPosition.BOTTOM,
+    val quickLinksBarOpacityPercent: Int = 45,
     val isGeocodingEnabled: Boolean = false,
     val portraitWidgetLayout: WidgetLayout = WidgetLayout.STACKED,
     val landscapeWidgetLayout: WidgetLayout = WidgetLayout.STACKED,
