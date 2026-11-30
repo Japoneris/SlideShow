@@ -49,6 +49,10 @@ JOBS = [
     ("settings-weather.jpg", V19, "Settings_weather.jpg", 500),
     ("settings-agenda.jpg", V19, "Settings_agenda.jpg", 500),
     ("settings-quick-links.jpg", V17, "Portrait_settings_quick_links.jpg", 500),
+    ("agenda-portrait.jpg", V19, "Screenshot_2026-11-30-18-01-27-706_io.github.japoneris.slideshow.jpg", 500),
+    ("weather-portrait-v2.jpg", V19, "Screenshot_2026-11-30-18-02-04-847_io.github.japoneris.slideshow.jpg", 500),
+    ("both-portrait.jpg", V19, "Screenshot_2026-11-30-18-04-13-859_io.github.japoneris.slideshow.jpg", 500),
+    ("weather-right-whale.jpg", V19, "Screenshot_2026-11-30-18-04-55-519_io.github.japoneris.slideshow.jpg", 500),
 ]
 
 
