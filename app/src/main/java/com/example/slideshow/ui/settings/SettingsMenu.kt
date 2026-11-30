@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,10 +61,22 @@ internal fun SettingsMainScreen(
             onClick = { onNavigate(SettingsScreen.SLIDESHOW) }
         )
         SettingsMenuItem(
+            icon = Icons.Filled.Sell,
+            title = "Image Tags",
+            subtitle = "Add tags by hand or import a JSON file keyed by image hash",
+            onClick = { onNavigate(SettingsScreen.TAGS) }
+        )
+        SettingsMenuItem(
             icon = Icons.Filled.Link,
             title = "Quick Links",
             subtitle = "Manage shortcut links shown on the dashboard",
             onClick = { onNavigate(SettingsScreen.QUICK_LINKS) }
+        )
+        SettingsMenuItem(
+            icon = Icons.Filled.Dashboard,
+            title = "Widgets",
+            subtitle = "Arrangement, alignment and width of weather and agenda widgets",
+            onClick = { onNavigate(SettingsScreen.WIDGETS) }
         )
         SettingsMenuItem(
             icon = Icons.Filled.Cloud,

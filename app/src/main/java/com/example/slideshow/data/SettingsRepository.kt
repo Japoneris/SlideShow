@@ -1,7 +1,6 @@
 package com.example.slideshow.data
 
 import android.content.SharedPreferences
-import android.net.Uri
 
 /** SharedPreferences-backed implementation of [SettingsKeyValueStore]. */
 class SharedPreferencesSettingsStore(private val prefs: SharedPreferences) : SettingsKeyValueStore {
@@ -68,6 +67,7 @@ object SettingsRepository {
 
     private const val KEY_FOLDER_URI = "folder_uri"
     private const val KEY_FOLDER_PATH_TEXT = "folder_path_text"
+    private const val KEY_IMAGE_FOLDERS = "image_folders"
     private const val KEY_INTERVAL = "interval"
     private const val KEY_SORT_ORDER = "sort_order"
     private const val KEY_IMAGE_FIT_MODE = "image_fit_mode"
@@ -87,15 +87,27 @@ object SettingsRepository {
     private const val KEY_DATE_ENABLED = "date_enabled"
     private const val KEY_DATE_FORMAT = "date_format"
     private const val KEY_QUICK_LINKS_ENABLED = "quick_links_enabled"
+    private const val KEY_QUICK_LINKS_BAR_POSITION = "quick_links_bar_position"
+    private const val KEY_QUICK_LINKS_BAR_OPACITY = "quick_links_bar_opacity"
     private const val KEY_QUICK_LINKS = "quick_links"
     private const val KEY_GEOCODING = "geocoding_enabled"
+    private const val KEY_TAG_BACKGROUND_OPACITY = "tag_background_opacity"
+    private const val KEY_WIDGET_LAYOUT = "widget_layout" // legacy single layout key
+    private const val KEY_PORTRAIT_WIDGET_LAYOUT = "portrait_widget_layout"
+    private const val KEY_LANDSCAPE_WIDGET_LAYOUT = "landscape_widget_layout"
+    private const val KEY_WIDGET_ALIGNMENT = "widget_alignment"
+    private const val KEY_WEATHER_WIDGET_WIDTH = "weather_widget_width_percent"
+    private const val KEY_CALENDAR_WIDGET_WIDTH = "calendar_widget_width_percent"
 
     fun load(store: SettingsKeyValueStore, seedOverride: Long? = null): AppSettings {
         val defaults = AppSettings()
+        // The old single layout key only exists on upgrades. It seeds both orientations
+        // when the new keys are absent (but not when they hold an explicit value).
+        val legacyLayout = parseEnumOrNull<WidgetLayout>(
+            store.getString(KEY_WIDGET_LAYOUT, null)
+        )
         return AppSettings(
-            folderUri = store.getString(KEY_FOLDER_URI, null)?.let { Uri.parse(it) },
-            folderPathText = store.getString(KEY_FOLDER_PATH_TEXT, defaults.folderPathText)
-                ?: defaults.folderPathText,
+            folders = loadFolders(store, defaults),
             transitionIntervalSec = store.getInt(KEY_INTERVAL, defaults.transitionIntervalSec),
             sortOrder = parseEnum(
                 store.getString(KEY_SORT_ORDER, defaults.sortOrder.name),
@@ -127,17 +139,47 @@ object SettingsRepository {
             isQuickLinksEnabled = store.getBoolean(
                 KEY_QUICK_LINKS_ENABLED, defaults.isQuickLinksEnabled
             ),
+            quickLinksBarPosition = parseEnum(
+                store.getString(KEY_QUICK_LINKS_BAR_POSITION, defaults.quickLinksBarPosition.name),
+                defaults.quickLinksBarPosition
+            ),
+            quickLinksBarOpacityPercent = clampQuickLinksBarOpacity(
+                store.getInt(KEY_QUICK_LINKS_BAR_OPACITY, defaults.quickLinksBarOpacityPercent)
+            ),
             quickLinks = quickLinksFromJson(store.getString(KEY_QUICK_LINKS, null)),
+            tagBackgroundOpacityPercent = clampTagBackgroundOpacity(
+                store.getInt(KEY_TAG_BACKGROUND_OPACITY, defaults.tagBackgroundOpacityPercent)
+            ),
             isGeocodingEnabled = store.getBoolean(
                 KEY_GEOCODING, defaults.isGeocodingEnabled
+            ),
+            portraitWidgetLayout = parseEnumOrNull<WidgetLayout>(
+                store.getString(KEY_PORTRAIT_WIDGET_LAYOUT, null)
+            ) ?: legacyLayout ?: defaults.portraitWidgetLayout,
+            landscapeWidgetLayout = parseEnumOrNull<WidgetLayout>(
+                store.getString(KEY_LANDSCAPE_WIDGET_LAYOUT, null)
+            ) ?: legacyLayout ?: defaults.landscapeWidgetLayout,
+            widgetAlignment = parseEnum(
+                store.getString(KEY_WIDGET_ALIGNMENT, defaults.widgetAlignment.name),
+                defaults.widgetAlignment
+            ),
+            weatherWidgetWidthPercent = WidgetSizing.clampPercent(
+                store.getInt(KEY_WEATHER_WIDGET_WIDTH, defaults.weatherWidgetWidthPercent)
+            ),
+            calendarWidgetWidthPercent = WidgetSizing.clampPercent(
+                store.getInt(KEY_CALENDAR_WIDGET_WIDTH, defaults.calendarWidgetWidthPercent)
             ),
             randomSeed = seedOverride ?: kotlin.random.Random.nextLong()
         )
     }
 
     fun save(store: SettingsKeyValueStore, settings: AppSettings) {
-        store.putString(KEY_FOLDER_URI, settings.folderUri?.toString())
-        store.putString(KEY_FOLDER_PATH_TEXT, settings.folderPathText)
+        store.putString(KEY_IMAGE_FOLDERS, imageFoldersToJson(settings.folders))
+        // Mirror the first folder into the old keys so an older app version can still
+        // find it after a downgrade. The new key stays authoritative on load.
+        val firstFolder = settings.folders.firstOrNull()
+        store.putString(KEY_FOLDER_URI, firstFolder?.uriString)
+        store.putString(KEY_FOLDER_PATH_TEXT, firstFolder?.displayPath ?: defaults().folderPathText)
         store.putInt(KEY_INTERVAL, settings.transitionIntervalSec)
         store.putString(KEY_SORT_ORDER, settings.sortOrder.name)
         store.putString(KEY_IMAGE_FIT_MODE, settings.imageFitMode.name)
@@ -157,11 +199,44 @@ object SettingsRepository {
         store.putBoolean(KEY_DATE_ENABLED, settings.isDateEnabled)
         store.putString(KEY_DATE_FORMAT, settings.dateFormat)
         store.putBoolean(KEY_QUICK_LINKS_ENABLED, settings.isQuickLinksEnabled)
+        store.putString(KEY_QUICK_LINKS_BAR_POSITION, settings.quickLinksBarPosition.name)
+        store.putInt(
+            KEY_QUICK_LINKS_BAR_OPACITY,
+            clampQuickLinksBarOpacity(settings.quickLinksBarOpacityPercent)
+        )
         store.putString(KEY_QUICK_LINKS, quickLinksToJson(settings.quickLinks))
+        store.putInt(
+            KEY_TAG_BACKGROUND_OPACITY,
+            clampTagBackgroundOpacity(settings.tagBackgroundOpacityPercent)
+        )
         store.putBoolean(KEY_GEOCODING, settings.isGeocodingEnabled)
+        store.putString(KEY_PORTRAIT_WIDGET_LAYOUT, settings.portraitWidgetLayout.name)
+        store.putString(KEY_LANDSCAPE_WIDGET_LAYOUT, settings.landscapeWidgetLayout.name)
+        // Mirror the portrait layout into the legacy key so an older app still has a
+        // valid single-layout setting after a downgrade.
+        store.putString(KEY_WIDGET_LAYOUT, settings.portraitWidgetLayout.name)
+        store.putString(KEY_WIDGET_ALIGNMENT, settings.widgetAlignment.name)
+        store.putInt(KEY_WEATHER_WIDGET_WIDTH, settings.weatherWidgetWidthPercent)
+        store.putInt(KEY_CALENDAR_WIDGET_WIDTH, settings.calendarWidgetWidthPercent)
         store.apply()
     }
 
+    private fun defaults(): AppSettings = AppSettings()
+
+    private fun loadFolders(store: SettingsKeyValueStore, defaults: AppSettings): List<ImageFolder> {
+        val storedJson = store.getString(KEY_IMAGE_FOLDERS, null)
+        if (storedJson != null) return imageFoldersFromJson(storedJson)
+
+        // Upgrade from the old single-folder keys without calling Android APIs.
+        val legacyUri = store.getString(KEY_FOLDER_URI, null)
+        if (legacyUri.isNullOrBlank()) return defaults.folders
+        val documentId = FolderPaths.documentIdFromUriString(legacyUri)
+        return listOf(ImageFolder(legacyUri, documentId, FolderPaths.displayPath(documentId)))
+    }
+
     private inline fun <reified T : Enum<T>> parseEnum(name: String?, fallback: T): T =
-        name?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: fallback
+        parseEnumOrNull<T>(name) ?: fallback
+
+    private inline fun <reified T : Enum<T>> parseEnumOrNull(name: String?): T? =
+        name?.let { runCatching { enumValueOf<T>(it) }.getOrNull() }
 }

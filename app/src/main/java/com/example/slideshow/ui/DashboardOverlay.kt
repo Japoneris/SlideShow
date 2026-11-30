@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,6 +58,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
@@ -71,8 +73,13 @@ import com.example.slideshow.data.GeocodingService
 import com.example.slideshow.data.ImagePresentation
 import com.example.slideshow.data.imagePresentation
 import com.example.slideshow.data.ImageItem
+import com.example.slideshow.data.QuickLinkBarPosition
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
+import com.example.slideshow.data.WidgetAlignment
+import com.example.slideshow.data.WidgetLayout
+import com.example.slideshow.data.WidgetSizing
+import com.example.slideshow.data.widgetLayoutFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -104,19 +111,38 @@ internal fun DashboardOverlay(
     showCalendarWidget: Boolean,
     onToggleWeatherWidget: () -> Unit,
     onToggleCalendarWidget: () -> Unit,
-    showQuickLinksPanel: Boolean,
-    onToggleQuickLinksPanel: () -> Unit,
+    showQuickLinksBar: Boolean,
+    onToggleQuickLinksBar: () -> Unit,
     onCalendarEventClick: (CalendarEvent) -> Unit,
     onMenuClick: () -> Unit,
-    onShowInfo: () -> Unit
+    onShowInfo: () -> Unit,
+    onEditTag: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    // The quick links bar occupies one screen edge; the dashboard content is inset
+    // on that edge so nothing is hidden behind it.
+    val showBar = settings.isQuickLinksEnabled && showQuickLinksBar &&
+        settings.quickLinks.isNotEmpty()
+    val barPosition = settings.quickLinksBarPosition
+    val barThickness = 88.dp
+    val basePadding = WidgetSizing.DASHBOARD_MARGIN_DP.dp
+    val contentPadding = PaddingValues(
+        start = basePadding + if (showBar && barPosition == QuickLinkBarPosition.LEFT) barThickness else 0.dp,
+        top = basePadding + if (showBar && barPosition == QuickLinkBarPosition.TOP) barThickness else 0.dp,
+        end = basePadding + if (showBar && barPosition == QuickLinkBarPosition.RIGHT) barThickness else 0.dp,
+        bottom = basePadding + if (showBar && barPosition == QuickLinkBarPosition.BOTTOM) barThickness else 0.dp
+    )
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // Percentages are relative to the screen, not to the space left by the quick
+        // links bar: showing or hiding the bar must not resize the widgets.
+        val screenWidth = maxWidth.value
+
         // Content on top - widgets and buttons consume taps; taps on the empty screen
         // fall through to the root Box, which hides any open widgets
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(contentPadding),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top bar - always visible: hamburger + time/date | widget toggles + info button
@@ -211,20 +237,33 @@ internal fun DashboardOverlay(
                             )
                         }
                     }
-                    if (settings.isQuickLinksEnabled) {
+                    if (settings.isQuickLinksEnabled && settings.quickLinks.isNotEmpty()) {
                         IconButton(
-                            onClick = onToggleQuickLinksPanel,
+                            onClick = onToggleQuickLinksBar,
                             modifier = Modifier
                                 .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
                                 .size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Link,
-                                contentDescription = "Toggle Quick Links Panel",
-                                tint = if (showQuickLinksPanel) AppColors.Accent else Color.White,
+                                contentDescription = if (showBar) "Hide Quick Links" else "Show Quick Links",
+                                tint = if (showBar) AppColors.Accent else Color.White,
                                 modifier = Modifier.size(26.dp)
                             )
                         }
+                    }
+                    IconButton(
+                        onClick = onEditTag,
+                        modifier = Modifier
+                            .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
+                            .size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Sell,
+                            contentDescription = "Edit Image Tag",
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                     IconButton(
                         onClick = onShowInfo,
@@ -242,83 +281,81 @@ internal fun DashboardOverlay(
                 }
             }
 
-            // Middle section: widgets, shown only when toggled on from the top bar
+            // Middle section: widgets, shown only when toggled on from the top bar.
+            // Arrangement, alignment and widths all come from settings, so the same
+            // rules apply in both orientations.
             val middleSectionModifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
 
-            if (isLandscape) {
-                if (showWeatherWidget || showCalendarWidget) {
-                    // Landscape: fixed portrait-like sizes, aligned to the left edge so
-                    // the widgets do not block the center of the photo view
-                    Row(
-                        modifier = middleSectionModifier,
-                        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.Start),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (showWeatherWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .width(320.dp)
-                                    .height(if (weatherExpanded) 260.dp else 140.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                WeatherWidgetCard(
-                                    settings = settings,
-                                    weatherInfo = weatherInfo,
-                                    isFetchingWeather = isFetchingWeather,
-                                    weatherExpanded = weatherExpanded,
-                                    onToggleExpanded = onToggleWeatherExpanded,
-                                    onRefreshWeather = onRefreshWeather
-                                )
-                            }
-                        }
+            if (showWeatherWidget || showCalendarWidget) {
+                BoxWithConstraints(modifier = middleSectionModifier) {
+                    val widgetLayout = settings.widgetLayoutFor(isLandscape)
+                    val widths = WidgetSizing.widths(
+                        layout = widgetLayout,
+                        weatherPercent = settings.weatherWidgetWidthPercent,
+                        calendarPercent = settings.calendarWidgetWidthPercent,
+                        showWeather = showWeatherWidget,
+                        showCalendar = showCalendarWidget,
+                        referenceWidth = WidgetSizing.screenReferenceWidth(screenWidth),
+                        availableWidth = maxWidth.value,
+                        spacing = WIDGET_GUTTER_DP
+                    )
+                    val weatherHeight = if (weatherExpanded) 260.dp else 140.dp
 
-                        if (showCalendarWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .width(380.dp)
-                                    .height(460.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                    if (widgetLayout == WidgetLayout.STACKED) {
+                        // Stacked in landscape and in portrait. Vertical scrolling
+                        // keeps both widgets reachable on shorter screens.
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(WIDGET_GUTTER_DP.dp),
+                            horizontalAlignment = settings.widgetAlignment.columnAlignment
+                        ) {
+                            if (showWeatherWidget) {
+                                SizedWidgetBox(widths.weather.dp, weatherHeight) {
+                                    WeatherWidgetCard(
+                                        settings = settings,
+                                        weatherInfo = weatherInfo,
+                                        isFetchingWeather = isFetchingWeather,
+                                        weatherExpanded = weatherExpanded,
+                                        onToggleExpanded = onToggleWeatherExpanded,
+                                        onRefreshWeather = onRefreshWeather
+                                    )
+                                }
+                            }
+                            if (showCalendarWidget) {
+                                SizedWidgetBox(widths.calendar.dp, 460.dp) {
+                                    CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                                }
                             }
                         }
-                    }
-                }
-            } else {
-                if (showWeatherWidget || showCalendarWidget) {
-                    // Portrait: stacked widgets with scroll
-                    Column(
-                        modifier = middleSectionModifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        if (showWeatherWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (weatherExpanded) 260.dp else 140.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                WeatherWidgetCard(
-                                    settings = settings,
-                                    weatherInfo = weatherInfo,
-                                    isFetchingWeather = isFetchingWeather,
-                                    weatherExpanded = weatherExpanded,
-                                    onToggleExpanded = onToggleWeatherExpanded,
-                                    onRefreshWeather = onRefreshWeather
-                                )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                WIDGET_GUTTER_DP.dp,
+                                settings.widgetAlignment.columnAlignment
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (showWeatherWidget) {
+                                SizedWidgetBox(widths.weather.dp, weatherHeight) {
+                                    WeatherWidgetCard(
+                                        settings = settings,
+                                        weatherInfo = weatherInfo,
+                                        isFetchingWeather = isFetchingWeather,
+                                        weatherExpanded = weatherExpanded,
+                                        onToggleExpanded = onToggleWeatherExpanded,
+                                        onRefreshWeather = onRefreshWeather
+                                    )
+                                }
                             }
-                        }
-
-                        if (showCalendarWidget) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(460.dp)
-                                    .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
-                            ) {
-                                CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                            if (showCalendarWidget) {
+                                SizedWidgetBox(widths.calendar.dp, 460.dp) {
+                                    CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                                }
                             }
                         }
                     }
@@ -326,7 +363,7 @@ internal fun DashboardOverlay(
             }
 
             // Folder warning
-            if (settings.folderUri == null) {
+            if (settings.folders.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -342,6 +379,54 @@ internal fun DashboardOverlay(
                 }
             }
         }
+
+        if (showBar) {
+            val barModifier = when (barPosition) {
+                QuickLinkBarPosition.TOP -> Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 12.dp, top = 12.dp)
+                QuickLinkBarPosition.BOTTOM -> Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 12.dp, bottom = 12.dp)
+                QuickLinkBarPosition.LEFT -> Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 12.dp)
+                QuickLinkBarPosition.RIGHT -> Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 12.dp)
+            }
+            QuickLinksBar(
+                links = settings.quickLinks,
+                position = barPosition,
+                opacityPercent = settings.quickLinksBarOpacityPercent,
+                modifier = barModifier
+            )
+        }
+    }
+}
+
+private const val WIDGET_GUTTER_DP = 16f
+
+private val WidgetAlignment.columnAlignment: Alignment.Horizontal
+    get() = when (this) {
+        WidgetAlignment.START -> Alignment.Start
+        WidgetAlignment.CENTER -> Alignment.CenterHorizontally
+        WidgetAlignment.END -> Alignment.End
+    }
+
+@Composable
+private fun SizedWidgetBox(
+    width: Dp,
+    height: Dp,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .pointerInput(Unit) { detectTapGestures { } } // Consume taps on widget
+    ) {
+        content()
     }
 }
 

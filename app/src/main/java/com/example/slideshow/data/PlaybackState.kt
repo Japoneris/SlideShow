@@ -1,6 +1,6 @@
 package com.example.slideshow.data
 
-enum class PauseReason { MANUAL, INFO_PANEL, SLEEP }
+enum class PauseReason { MANUAL, INFO_PANEL, TAG_EDITOR, SLEEP }
 
 /**
  * Playback is blocked while any pause reason is active. Keeping reasons separate

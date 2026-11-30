@@ -62,27 +62,66 @@ internal fun SlideshowSettingsScreen(
     }
 
     SettingsScaffold(title = "Slideshow Settings", onBack = onBack) {
-        SettingsSection(title = "Photo Source Collection") {
+        SettingsSection(title = "Photo Source Collections") {
             Text(
-                text = "Selected Folder:",
+                text = "Photos from all selected folders are combined. Duplicates in overlapping folders are shown only once. WebDAV mounts from DAVx⁵ and other folder-capable SAF providers can also be selected here.",
                 color = AppColors.TextMuted,
-                fontSize = 14.sp
+                fontSize = 12.sp
             )
-            Text(
-                text = settings.folderPathText,
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Spacer(modifier = Modifier.height(12.dp))
+            if (settings.folders.isEmpty()) {
+                Text(
+                    text = "No folders selected",
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                settings.folders.forEach { folder ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Folder,
+                            contentDescription = null,
+                            tint = AppColors.Accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = folder.displayPath,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = {
+                                onSettingsChanged(
+                                    settings.copy(folders = settings.folders - folder)
+                                )
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Remove ${folder.displayPath}",
+                                tint = AppColors.Danger
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = onPickFolder,
                 colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Icon(Icons.Filled.Folder, contentDescription = "Folder")
+                Icon(Icons.Filled.Add, contentDescription = "Add folder")
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Select Folder Directory")
+                Text("Add Photo Folder")
             }
         }
 
@@ -175,36 +214,27 @@ internal fun SlideshowSettingsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         SettingsSection(title = "Image Display Mode") {
-            if (settings.imageSubsettingEnabled) {
-                Text(
-                    text = "Image subsetting is active. Display mode is disabled — only images matching the current screen orientation are shown.",
-                    color = AppColors.Warning,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
+            Text(
+                text = "The display mode also applies when image subsetting is on, so a landscape photo can be fitted to a portrait screen instead of being cropped.",
+                color = AppColors.TextMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
 
             Column(modifier = Modifier.padding(top = 8.dp)) {
                 ImageFitMode.values().forEach { mode ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .then(
-                                if (settings.imageSubsettingEnabled) Modifier
-                                else Modifier
-                            ),
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
                             selected = settings.imageFitMode == mode,
                             onClick = { onSettingsChanged(settings.copy(imageFitMode = mode)) },
-                            enabled = !settings.imageSubsettingEnabled,
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = AppColors.Accent,
-                                unselectedColor = AppColors.Border,
-                                disabledUnselectedColor = AppColors.Disabled,
-                                disabledSelectedColor = AppColors.Disabled
+                                unselectedColor = AppColors.Border
                             )
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -214,7 +244,7 @@ internal fun SlideshowSettingsScreen(
                                 ImageFitMode.BLACK_BORDER -> "Black Border (fit to screen)"
                                 ImageFitMode.BLURRED_BACKGROUND -> "Blurred Background (zoom + blur)"
                             },
-                            color = if (settings.imageSubsettingEnabled) AppColors.TextDim else Color.White
+                            color = Color.White
                         )
                     }
                 }
@@ -236,7 +266,7 @@ internal fun SlideshowSettingsScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Show only images matching current screen orientation (landscape/portrait). Disables display mode above.",
+                        text = "Show only images matching current screen orientation (landscape/portrait). The display mode above still applies.",
                         color = AppColors.TextMuted,
                         fontSize = 12.sp
                     )

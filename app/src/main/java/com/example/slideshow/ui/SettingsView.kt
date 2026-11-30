@@ -44,18 +44,23 @@ import com.example.slideshow.data.CalendarService
 import com.example.slideshow.data.ImageFitMode
 import com.example.slideshow.data.QuickLink
 import com.example.slideshow.data.SortOrder
+import com.example.slideshow.data.TagStore
 
 internal enum class SettingsScreen {
     MAIN,
     SLIDESHOW,
     QUICK_LINKS,
+    WIDGETS,
     WEATHER,
-    AGENDA
+    AGENDA,
+    TAGS
 }
 
 @Composable
 fun SettingsView(
     settings: AppSettings,
+    tagStore: TagStore,
+    onTagsChanged: () -> Unit,
     onSettingsChanged: (AppSettings) -> Unit,
     onPickFolder: () -> Unit,
     onBack: () -> Unit
@@ -78,6 +83,11 @@ fun SettingsView(
             onSettingsChanged = onSettingsChanged,
             onBack = { currentScreen = SettingsScreen.MAIN }
         )
+        SettingsScreen.WIDGETS -> WidgetSettingsScreen(
+            settings = settings,
+            onSettingsChanged = onSettingsChanged,
+            onBack = { currentScreen = SettingsScreen.MAIN }
+        )
         SettingsScreen.WEATHER -> WeatherSettingsScreen(
             settings = settings,
             onSettingsChanged = onSettingsChanged,
@@ -86,6 +96,13 @@ fun SettingsView(
         SettingsScreen.AGENDA -> AgendaSettingsScreen(
             settings = settings,
             onSettingsChanged = onSettingsChanged,
+            onBack = { currentScreen = SettingsScreen.MAIN }
+        )
+        SettingsScreen.TAGS -> TagsSettingsScreen(
+            settings = settings,
+            tagStore = tagStore,
+            onSettingsChanged = onSettingsChanged,
+            onTagsChanged = onTagsChanged,
             onBack = { currentScreen = SettingsScreen.MAIN }
         )
     }

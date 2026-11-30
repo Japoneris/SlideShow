@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Home Dashboard — SlideShow</title>
+  <meta name="description" content="Turn an Android tablet into your home dashboard: clock, date, weather, agenda and quick links over a rotating photo backdrop.">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="SlideShow home">
+        <img src="logo.png" alt="" width="44" height="44">
+        <span>SlideShow</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="features.html">Features</a>
+        <a href="install.html">Install</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="wrap hero">
+      <div>
+        <p class="kicker">Android tablet home dashboard · MIT licensed</p>
+        <h1>Your home dashboard.</h1>
+        <p class="lede">SlideShow turns a tablet into a home dashboard that stays on: the time, date, weather and agenda remain in view while your photos cycle behind them.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="install.html">Install the app</a>
+          <a class="btn btn-secondary" href="#screens">See the screens</a>
+        </div>
+        <ul class="facts">
+          <li>Android 8.0+</li>
+          <li>Works offline</li>
+          <li>MIT license</li>
+        </ul>
+      </div>
+      <figure class="hero-figure">
+        <img src="screenshots/dashboard-landscape.jpg" alt="Landscape home dashboard: clock and date at the top, weather and agenda widgets beside a winter photo, and a bar of quick links" width="1024" height="640">
+        <figcaption>The dashboard stays visible while the photo backdrop changes.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section">
+      <div class="wrap section-grid">
+        <div>
+          <h2>All you need to know to enjoy your day</h2>
+          <p class="section-note">Remember past events, verify if you need to pick an umbrella, check if you need to pick your kid to an appointment. <br> That's all you need. Enjoy your day!</p>
+        </div>
+        <ol class="step-list">
+          <li>
+            <div>
+              <h3>The essentials stay in view</h3>
+              <p>A clock and date with configurable formats, an optional weather widget with a three-day forecast, an agenda backed by the Android calendar provider, and a bar of quick links on the screen edge you choose.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Photos are the backdrop</h3>
+              <p>Select one or more folders with the Android document picker, including nested folders and WebDAV mounts. Sort by name, date added, EXIF capture date or shuffle; set the interval and swipe to skip a photo.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>The display fits the room</h3>
+              <p>Choose crop, black borders or a darkened blurred background. An orientation filter can show only landscape photos on a landscape screen, and only portrait photos on a portrait screen.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Day and night behaviour are configurable</h3>
+              <p>The screen stays on while the dashboard runs. A daily sleep window fades the display to black; double-tap temporarily overrides it.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Optional services stay optional</h3>
+              <p>The dashboard works with no network. Weather is enabled through its widget setting, and reverse geocoding of photo GPS data is off until it is explicitly switched on.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="screens">
+      <div class="wrap">
+        <h2>The dashboard on a tablet</h2>
+        <p class="section-note">Device captures, grouped by screen orientation. Every widget is optional: the dashboard can be reduced to the photo alone.</p>
+
+        <h3 class="gallery-label">Landscape</h3>
+        <div class="gallery gallery-landscape">
+          <figure>
+            <img src="screenshots/dashboard-landscape.jpg" alt="Landscape dashboard with clock and date, weather and agenda widgets, and a quick-links bar over a winter photo" width="1024" height="640" loading="lazy">
+            <figcaption>Everything in view: clock, weather, agenda, quick links</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/weather-landscape.jpg" alt="Weather widget showing current conditions and a three-day forecast" width="1024" height="640" loading="lazy">
+            <figcaption>Weather widget</figcaption>
+          </figure>
+        </div>
+
+        <h3 class="gallery-label">Portrait</h3>
+        <div class="gallery gallery-portrait">
+          <figure>
+            <img src="screenshots/photo-only-portrait.jpg" alt="Portrait dashboard reduced to the photo, with the widgets hidden" width="500" height="800" loading="lazy">
+            <figcaption>Photo only, widgets hidden</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/weather-portrait-v2.jpg" alt="Image info panel showing file name, dates, resolution and camera details" width="500" height="800" loading="lazy">
+            <figcaption>Image info panel</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/dashboard-portrait.jpg" alt="Portrait dashboard with agenda and weather widgets over a winter photo" width="500" height="800" loading="lazy">
+            <figcaption>Dashboard in portrait</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/both-portrait.jpg" alt="All widgets on" width="500" height="800" loading="lazy">
+            <figcaption>Dashboard with all widgets</figcaption>
+          </figure>          
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap section-grid">
+        <div>
+          <h2>No account. No cloud. No lock</h2>
+        </div>
+        <div class="prose">
+          <p>The dashboard works from local folders and does not upload the photo collection. It contains no analytics, advertising, Firebase or Google Play Services. Calendar access is read-only, and calendar sync is performed separately by DAVx⁵.</p>
+          <p>Two network endpoints exist, both under the user's control: Open-Meteo for the optional weather widget, and BigDataCloud for optional photo GPS place names. Neither is required for the dashboard to run.</p>
+          <p><a href="privacy.html">Read the full network disclosure →</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>SlideShow · MIT License · <a href="https://github.com/Japoneris/SlideShow">Source code</a></p>
+      <p><a href="changelog.html">Changelog</a> · <a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/architecture.md">Architecture notes</a></p>
+    </div>
+  </footer>
+</body>
+</html>

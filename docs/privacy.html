@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy and network use — SlideShow</title>
+  <meta name="description" content="Every network endpoint used by the SlideShow home dashboard, when it is called, and what data is sent. The dashboard works offline; weather and photo location lookup are optional.">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="SlideShow home">
+        <img src="logo.png" alt="" width="44" height="44">
+        <span>SlideShow</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="install.html">Install</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap page-head">
+      <p class="kicker">Data handling</p>
+      <h1>Privacy and network use</h1>
+      <p class="lede">The dashboard, clock, calendar and quick links work without network access. Two optional services exist, and both are controlled in Settings.</p>
+    </div>
+
+    <div class="wrap prose">
+      <h2>What leaves the device</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Endpoint</th>
+              <th scope="col">Purpose</th>
+              <th scope="col">When it is called</th>
+              <th scope="col">Data sent</th>
+              <th scope="col">Control</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>api.open-meteo.com</code></td>
+              <td>Current conditions and three-day forecast.</td>
+              <td>On startup and every 30 minutes while the weather widget is enabled, or on manual refresh.</td>
+              <td>Configured latitude and longitude.</td>
+              <td>The weather widget can be disabled.</td>
+            </tr>
+            <tr>
+              <td><code>api.bigdatacloud.net</code></td>
+              <td>Human-readable place name for GPS coordinates in the image info panel.</td>
+              <td>Only when the info panel is opened on a photo with GPS EXIF data and “Photo Location” is enabled.</td>
+              <td>Photo latitude and longitude.</td>
+              <td>Off by default; must be enabled explicitly.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Quick links may contain user-supplied URLs, but the app never opens them automatically: a request occurs only when the link is tapped. No other network endpoints are present in the source.</p>
+
+      <h2>What the app reads</h2>
+      <ul>
+        <li>Photo folders selected through the Android document picker, including EXIF metadata and dimensions for sorting and the info panel.</li>
+        <li>The Android calendar provider, read-only. Syncing CalDAV calendars is performed separately by DAVx⁵ and is not done by SlideShow.</li>
+        <li>No contacts, messages, call log, location history or installed-app list.</li>
+      </ul>
+
+      <h2>What is not present</h2>
+      <p>No analytics, advertising, Firebase, Google Play Services, crash reporting, tracking libraries or API keys. No advertising identifier, device identifier or behavioural event is transmitted. The dashboard requires no account and no cloud storage.</p>
+
+      <h2>Photos on other devices</h2>
+      <p>SlideShow reads folders on the tablet. To use photos stored on a phone, NAS or server, sync them into a local folder with <a href="https://syncthing.net/">Syncthing</a>, then select that folder in Settings → Slideshow; restart the app after a sync to rescan it. <a href="https://tailscale.com/">Tailscale</a> can connect the devices privately for remote administration, but it does not copy photos and needs no configuration in SlideShow.</p>
+
+      <h2>Optional by design</h2>
+      <p>Neither network service is required for the dashboard to function. Weather is controlled by its widget setting, and geocoding must be enabled explicitly. The photo collection stays local unless the user chooses one of those options.</p>
+
+      <p><a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/network-disclosure.md">Read the full network disclosure →</a></p>
+      <p><a href="install.html">Installation instructions →</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>SlideShow · MIT License · <a href="https://github.com/Japoneris/SlideShow">Source code</a></p>
+      <p><a href="changelog.html">Changelog</a> · <a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/architecture.md">Architecture notes</a></p>
+    </div>
+  </footer>
+</body>
+</html>
