@@ -63,4 +63,4 @@ The two sites are independent; updates must be copied to the user-site repositor
 
 ## Content sources
 
-Feature and privacy statements are grounded in `readme.md`, `docs/network-disclosure.md`, `docs/fdroid-submission.md` and the release notes in `changelog/`. F-Droid inclusion is described as prepared, not submitted; do not change that wording until the app is actually listed.
+Feature and privacy statements are grounded in `readme.md`, `docs/network-disclosure.md` and the release notes in `changelog/`. The product is presented as a home dashboard; the slideshow is described as one of its features. Installation points users to published user releases, with a source-build fallback; repository-internal publication work is not described on the site.

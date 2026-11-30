@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SlideShow — a tablet photo frame</title>
-  <meta name="description" content="SlideShow turns an Android tablet into an always-on photo frame with a small clock, weather and calendar dashboard. Free and open source, MIT licensed.">
+  <title>Your Home Dashboard — SlideShow</title>
+  <meta name="description" content="Turn an Android tablet into your home dashboard: clock, date, weather, agenda and quick links over a rotating photo backdrop. No account, no cloud service.">
   <link rel="icon" href="logo.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -29,9 +29,9 @@
   <main id="main" tabindex="-1">
     <section class="wrap hero">
       <div>
-        <p class="kicker">Tablet photo frame · MIT licensed</p>
-        <h1>Your photos, always on.</h1>
-        <p class="lede">SlideShow turns an Android tablet into a simple photo frame. Pick a folder of pictures and let them cycle across the screen while a small dashboard keeps the time, date, weather and agenda in view. No account, no cloud service, no tracking.</p>
+        <p class="kicker">Android tablet home dashboard · MIT licensed</p>
+        <h1>Your home dashboard, always on.</h1>
+        <p class="lede">SlideShow turns a tablet into a home dashboard that stays on: the time, date, weather and agenda remain in view while your photos cycle behind them. No account, no cloud service, no tracking.</p>
         <div class="actions">
           <a class="btn btn-primary" href="install.html">Install the app</a>
           <a class="btn btn-secondary" href="#screens">See the screens</a>
@@ -43,8 +43,8 @@
         </ul>
       </div>
       <figure class="hero-figure">
-        <img src="screenshots/frontpage-landscape.jpg" alt="SlideShow running in landscape with the clock and dashboard visible over a photo" width="640" height="400">
-        <figcaption>Landscape view on a tablet: the photo stays in front, the dashboard stays accessible.</figcaption>
+        <img src="screenshots/frontpage-landscape.jpg" alt="Home dashboard with clock and widgets visible over a photo in landscape" width="640" height="400">
+        <figcaption>The dashboard stays visible while the photo backdrop changes.</figcaption>
       </figure>
     </section>
 
@@ -52,37 +52,37 @@
       <div class="wrap section-grid">
         <div>
           <h2>Built for an always-on tablet</h2>
-          <p class="section-note">Designed after an unsuitable commercial photo frame: local folders first, no subscription, no private sync app.</p>
+          <p class="section-note">The dashboard is the point of the app; the slideshow is one of its features. Local folders come first, with no subscription and no private sync service.</p>
         </div>
         <ol class="step-list">
           <li>
             <div>
-              <h3>Photos come from folders you choose</h3>
-              <p>Select one or more folders with the Android document picker, including nested folders and DAVx⁵ WebDAV mounts. Sort by name, date added, EXIF capture date or shuffle.</p>
+              <h3>The essentials stay in view</h3>
+              <p>A clock and date with configurable formats, an optional weather widget with a three-day forecast, an agenda backed by the Android calendar provider, and a bar of quick links on the screen edge you choose.</p>
             </div>
           </li>
           <li>
             <div>
-              <h3>The display fits the room, not a template</h3>
-              <p>Choose crop, black borders or a darkened blurred background. Set the interval to 15 seconds, 30 seconds or a custom value; swipe to skip a photo or pause playback.</p>
+              <h3>Photos are the backdrop</h3>
+              <p>Select one or more folders with the Android document picker, including nested folders and WebDAV mounts. Sort by name, date added, EXIF capture date or shuffle; set the interval and swipe to skip a photo.</p>
             </div>
           </li>
           <li>
             <div>
-              <h3>A small dashboard, not a control panel</h3>
-              <p>The clock and date stay visible. Weather from Open-Meteo, a DAVx⁵-synced calendar with day/week/month views, and a configurable bar of quick links appear only when enabled.</p>
+              <h3>The display fits the room</h3>
+              <p>Choose crop, black borders or a darkened blurred background. An orientation filter can show only landscape photos on a landscape screen, and only portrait photos on a portrait screen.</p>
             </div>
           </li>
           <li>
             <div>
               <h3>Day and night behaviour are configurable</h3>
-              <p>The screen stays on while the slideshow runs. A daily sleep window fades the display to black; double-tap temporarily overrides it.</p>
+              <p>The screen stays on while the dashboard runs. A daily sleep window fades the display to black; double-tap temporarily overrides it.</p>
             </div>
           </li>
           <li>
             <div>
               <h3>Optional services stay optional</h3>
-              <p>The slideshow works with no network. Weather is enabled through its widget setting, and reverse geocoding of photo GPS data is off until it is explicitly switched on.</p>
+              <p>The dashboard works with no network. Weather is enabled through its widget setting, and reverse geocoding of photo GPS data is off until it is explicitly switched on.</p>
             </div>
           </li>
         </ol>
@@ -95,8 +95,8 @@
         <p class="section-note">Device captures from a tablet.</p>
         <div class="gallery">
           <figure>
-            <img src="screenshots/frontpage-landscape.jpg" alt="Landscape slideshow with the clock and dashboard over a photo" width="640" height="400" loading="lazy">
-            <figcaption>Landscape — photo and dashboard</figcaption>
+            <img src="screenshots/frontpage-landscape.jpg" alt="Landscape dashboard with the clock over a photo" width="640" height="400" loading="lazy">
+            <figcaption>Landscape — dashboard and photo</figcaption>
           </figure>
           <figure>
             <img src="screenshots/weather-landscape.jpg" alt="Weather widget showing current conditions and forecast" width="640" height="400" loading="lazy">
@@ -107,8 +107,8 @@
             <figcaption>Landscape — agenda widget</figcaption>
           </figure>
           <figure>
-            <img src="screenshots/frontpage-portrait.jpg" alt="Portrait slideshow view" width="400" height="640" loading="lazy">
-            <figcaption>Portrait — slideshow</figcaption>
+            <img src="screenshots/frontpage-portrait.jpg" alt="Portrait dashboard view" width="400" height="640" loading="lazy">
+            <figcaption>Portrait — dashboard</figcaption>
           </figure>
         </div>
       </div>
@@ -120,8 +120,8 @@
           <h2>No account. No cloud.</h2>
         </div>
         <div class="prose">
-          <p>SlideShow reads local folders and does not upload the photo collection. It contains no analytics, advertising, Firebase or Google Play Services. Calendar access is read-only, and calendar sync is performed separately by DAVx⁵.</p>
-          <p>Two network endpoints exist, both under the user's control: Open-Meteo for the optional weather widget, and BigDataCloud for optional photo GPS place names. Neither is required for the slideshow to run.</p>
+          <p>The dashboard works from local folders and does not upload the photo collection. It contains no analytics, advertising, Firebase or Google Play Services. Calendar access is read-only, and calendar sync is performed separately by DAVx⁵.</p>
+          <p>Two network endpoints exist, both under the user's control: Open-Meteo for the optional weather widget, and BigDataCloud for optional photo GPS place names. Neither is required for the dashboard to run.</p>
           <p><a href="privacy.html">Read the full network disclosure →</a></p>
         </div>
       </div>

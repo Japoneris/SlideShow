@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Install SlideShow</title>
-  <meta name="description" content="How to build and install the SlideShow tablet photo frame from source, and the current status of its F-Droid submission.">
+  <title>Install SlideShow — home dashboard</title>
+  <meta name="description" content="Install a published release of the SlideShow home dashboard for Android tablets, or build it from source.">
   <link rel="icon" href="logo.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -30,7 +30,7 @@
     <div class="wrap page-head">
       <p class="kicker">Setup</p>
       <h1>Install SlideShow</h1>
-      <p class="lede">The supported path is to build from source. F-Droid packaging is prepared but has not yet been submitted for inclusion.</p>
+      <p class="lede">Use a published user release when one is available, or build the home dashboard from source. Both paths are described below.</p>
     </div>
 
     <div class="wrap prose">
@@ -58,9 +58,9 @@ cd SlideShow
         <p>The debug APK is signed with the machine's debug key. It is intended for personal use and cannot be updated by a differently signed build; uninstall it before installing an APK built on another computer.</p>
       </div>
 
-      <h2>F-Droid</h2>
-      <p>The application ID is <code>io.github.japoneris.slideshow</code>. The F-Droid recipe, Fastlane metadata, screenshots and release-18 changelog are prepared in the source repository. Submission has not been made; no F-Droid installation link is published yet.</p>
-      <p><a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/fdroid-submission.md">Read the F-Droid submission notes →</a></p>
+      <h2>Published releases</h2>
+      <p>For a ready-to-install build, open the repository's Releases page and use the latest user release. If no release asset is available for your device, build from source as described above.</p>
+      <p><a href="https://github.com/Japoneris/SlideShow/releases">Browse releases →</a></p>
 
       <h2>First run</h2>
       <ol>
@@ -69,7 +69,7 @@ cd SlideShow
         <li>Enable Weather or Agenda from their settings screens if those widgets are wanted; both can stay off.</li>
         <li>Add quick links under Settings → Quick Links and select the screen edge for their bar.</li>
       </ol>
-      <p>The tablet is kept awake while the slideshow runs. A sleep schedule can be configured under Settings → Slideshow if the screen should go black at night.</p>
+      <p>The tablet is kept awake while the dashboard runs. A sleep schedule can be configured under Settings → Slideshow if the screen should go black at night.</p>
       <p><a href="https://github.com/Japoneris/SlideShow/blob/HEAD/INSTALL.md">Full local build and troubleshooting guide →</a></p>
     </div>
   </main>

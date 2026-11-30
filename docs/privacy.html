@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy and network use — SlideShow</title>
-  <meta name="description" content="Every network endpoint used by SlideShow, when it is called, and what data is sent. The slideshow works offline; weather and photo location lookup are optional.">
+  <meta name="description" content="Every network endpoint used by the SlideShow home dashboard, when it is called, and what data is sent. The dashboard works offline; weather and photo location lookup are optional.">
   <link rel="icon" href="logo.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -30,7 +30,7 @@
     <div class="wrap page-head">
       <p class="kicker">Data handling</p>
       <h1>Privacy and network use</h1>
-      <p class="lede">The slideshow, clock, calendar and quick links work without network access. Two optional services exist, and both are controlled in Settings.</p>
+      <p class="lede">The dashboard, clock, calendar and quick links work without network access. Two optional services exist, and both are controlled in Settings.</p>
     </div>
 
     <div class="wrap prose">
@@ -74,10 +74,10 @@
       </ul>
 
       <h2>What is not present</h2>
-      <p>No analytics, advertising, Firebase, Google Play Services, crash reporting, tracking libraries or API keys. No advertising identifier, device identifier or behavioural event is transmitted. The slideshow requires no account and no cloud storage.</p>
+      <p>No analytics, advertising, Firebase, Google Play Services, crash reporting, tracking libraries or API keys. No advertising identifier, device identifier or behavioural event is transmitted. The dashboard requires no account and no cloud storage.</p>
 
-      <h2>F-Droid anti-feature decision</h2>
-      <p>No F-Droid AntiFeatures are declared for release 0.0.18. Neither network service is required for the app to function: weather is user-controlled and geocoding is opt-in. This assessment and the endpoint inventory are recorded in the source repository.</p>
+      <h2>Optional by design</h2>
+      <p>Neither network service is required for the dashboard to function. Weather is controlled by its widget setting, and geocoding must be enabled explicitly. The photo collection stays local unless the user chooses one of those options.</p>
 
       <p><a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/network-disclosure.md">Read the full network disclosure →</a></p>
       <p><a href="install.html">Installation instructions →</a></p>
