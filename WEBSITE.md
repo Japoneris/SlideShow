@@ -8,6 +8,7 @@ The static site lives in `docs/`. GitHub Pages can serve that directory directly
 |---|---|
 | `docs/index.html` | Landing page, features and screenshot gallery |
 | `docs/features.html` | Configuration guide for slideshow, agenda, weather and quick links |
+| `docs/remote-photos.html` | Syncthing and Tailscale guide for photos stored on other devices |
 | `docs/install.html` | Published releases, install and first-run instructions |
 | `docs/changelog.html` | Summary of published releases |
 | `docs/privacy.html` | Network endpoints, permissions and data handling |
