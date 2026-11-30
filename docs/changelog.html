@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Changelog — SlideShow</title>
+  <meta name="description" content="Release notes for SlideShow, an Android tablet photo frame.">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="SlideShow home">
+        <img src="logo.png" alt="" width="44" height="44">
+        <span>SlideShow</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="install.html">Install</a>
+        <a href="changelog.html" aria-current="page">Changelog</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap page-head">
+      <p class="kicker">Release history</p>
+      <h1>Changelog</h1>
+      <p class="lede">Full release notes are kept in the source repository under <code>changelog/</code>. The entries below summarise the published releases.</p>
+    </div>
+
+    <div class="wrap prose">
+      <section class="release">
+        <div class="release-tag">v0.0.18 · code 18</div>
+        <div>
+          <h2>F-Droid release preparation</h2>
+          <ul>
+            <li>Fastlane metadata, the fdroiddata build recipe and a network disclosure were added.</li>
+            <li>A first-run and empty-folder setup screen was introduced, with folder picker and settings shortcut.</li>
+            <li>Image metadata is cached and EXIF/dimensions are read in one pass; obsolete scans are cancelled and errors shown.</li>
+            <li>Reverse-geocoding results are cached with failure backoff; one poller handles automatic and manual weather refresh.</li>
+            <li>Changelogs moved to the tracked <code>changelog/</code> directory; local release files became gitignored.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="release">
+        <div class="release-tag">v0.0.17 · code 17</div>
+        <div>
+          <h2>Settings persistence and playback control</h2>
+          <ul>
+            <li>Display mode and orientation subsetting survive restarts; weather polling no longer repeats on unrelated settings changes.</li>
+            <li>DATE_IMAGE sorting uses the EXIF capture date with a last-modified fallback.</li>
+            <li>Blurred Background applies a real blur; HTTP connections are closed after use.</li>
+            <li>Play/pause was added, with a manual pause that survives the info panel and Settings navigation.</li>
+            <li>GPS reverse geocoding became opt-in and off by default; text fields commit on blur or IME “done”.</li>
+            <li>The application ID changed to <code>io.github.japoneris.slideshow</code>.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="release">
+        <div class="release-tag">v0.0.16 · code 16</div>
+        <div>
+          <h2>Settings sub-menus and display modes</h2>
+          <ul>
+            <li>Settings split into Slideshow, Quick Links, Weather and Agenda sub-menus.</li>
+            <li>Image display mode added: Zoom, Black Border or Blurred Background.</li>
+            <li>Orientation subsetting added: landscape photos on a landscape screen, portrait photos on a portrait screen.</li>
+            <li>Duplicate Quick Links, Weather and Calendar Connection sections were removed.</li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="callout">
+        <p>Development builds of 0.0.19 are being tested locally. Their notes are kept in the repository's local-only <code>versions/problems/</code> directory and are not release entries.</p>
+      </div>
+
+      <p><a href="https://github.com/Japoneris/SlideShow/tree/HEAD/changelog">Browse all changelog files →</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>SlideShow · MIT License · <a href="https://github.com/Japoneris/SlideShow">Source code</a></p>
+      <p><a href="changelog.html">Changelog</a> · <a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/architecture.md">Architecture notes</a></p>
+    </div>
+  </footer>
+</body>
+</html>

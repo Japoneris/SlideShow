@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SlideShow — a tablet photo frame</title>
+  <meta name="description" content="SlideShow turns an Android tablet into an always-on photo frame with a small clock, weather and calendar dashboard. Free and open source, MIT licensed.">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="SlideShow home">
+        <img src="logo.png" alt="" width="44" height="44">
+        <span>SlideShow</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="install.html">Install</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="wrap hero">
+      <div>
+        <p class="kicker">Tablet photo frame · MIT licensed</p>
+        <h1>Your photos, always on.</h1>
+        <p class="lede">SlideShow turns an Android tablet into a simple photo frame. Pick a folder of pictures and let them cycle across the screen while a small dashboard keeps the time, date, weather and agenda in view. No account, no cloud service, no tracking.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="install.html">Install the app</a>
+          <a class="btn btn-secondary" href="#screens">See the screens</a>
+        </div>
+        <ul class="facts">
+          <li>Android 8.0+</li>
+          <li>Works offline</li>
+          <li>MIT license</li>
+        </ul>
+      </div>
+      <figure class="hero-figure">
+        <img src="screenshots/frontpage-landscape.jpg" alt="SlideShow running in landscape with the clock and dashboard visible over a photo" width="640" height="400">
+        <figcaption>Landscape view on a tablet: the photo stays in front, the dashboard stays accessible.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section">
+      <div class="wrap section-grid">
+        <div>
+          <h2>Built for an always-on tablet</h2>
+          <p class="section-note">Designed after an unsuitable commercial photo frame: local folders first, no subscription, no private sync app.</p>
+        </div>
+        <ol class="step-list">
+          <li>
+            <div>
+              <h3>Photos come from folders you choose</h3>
+              <p>Select one or more folders with the Android document picker, including nested folders and DAVx⁵ WebDAV mounts. Sort by name, date added, EXIF capture date or shuffle.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>The display fits the room, not a template</h3>
+              <p>Choose crop, black borders or a darkened blurred background. Set the interval to 15 seconds, 30 seconds or a custom value; swipe to skip a photo or pause playback.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>A small dashboard, not a control panel</h3>
+              <p>The clock and date stay visible. Weather from Open-Meteo, a DAVx⁵-synced calendar with day/week/month views, and a configurable bar of quick links appear only when enabled.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Day and night behaviour are configurable</h3>
+              <p>The screen stays on while the slideshow runs. A daily sleep window fades the display to black; double-tap temporarily overrides it.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Optional services stay optional</h3>
+              <p>The slideshow works with no network. Weather is enabled through its widget setting, and reverse geocoding of photo GPS data is off until it is explicitly switched on.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="screens">
+      <div class="wrap">
+        <h2>Four views of the same tablet</h2>
+        <p class="section-note">Device captures from a tablet.</p>
+        <div class="gallery">
+          <figure>
+            <img src="screenshots/frontpage-landscape.jpg" alt="Landscape slideshow with the clock and dashboard over a photo" width="640" height="400" loading="lazy">
+            <figcaption>Landscape — photo and dashboard</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/weather-landscape.jpg" alt="Weather widget showing current conditions and forecast" width="640" height="400" loading="lazy">
+            <figcaption>Landscape — weather widget</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/agenda-landscape.jpg" alt="Calendar widget showing the agenda" width="640" height="400" loading="lazy">
+            <figcaption>Landscape — agenda widget</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/frontpage-portrait.jpg" alt="Portrait slideshow view" width="400" height="640" loading="lazy">
+            <figcaption>Portrait — slideshow</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap section-grid">
+        <div>
+          <h2>No account. No cloud.</h2>
+        </div>
+        <div class="prose">
+          <p>SlideShow reads local folders and does not upload the photo collection. It contains no analytics, advertising, Firebase or Google Play Services. Calendar access is read-only, and calendar sync is performed separately by DAVx⁵.</p>
+          <p>Two network endpoints exist, both under the user's control: Open-Meteo for the optional weather widget, and BigDataCloud for optional photo GPS place names. Neither is required for the slideshow to run.</p>
+          <p><a href="privacy.html">Read the full network disclosure →</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>SlideShow · MIT License · <a href="https://github.com/Japoneris/SlideShow">Source code</a></p>
+      <p><a href="changelog.html">Changelog</a> · <a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/architecture.md">Architecture notes</a></p>
+    </div>
+  </footer>
+</body>
+</html>
