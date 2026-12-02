@@ -16,7 +16,7 @@ Repo: https://github.com/Japoneris/SlideShow
 Builds:
   - versionName: 0.0.19
     versionCode: 19
-    commit: 4573b56b50fde96fbf35ac26eca97c70a7e44b4f
+    commit: 3edc68dce454137c3ce246811cdb1d401d851b87
     subdir: app
     gradle:
       - yes
