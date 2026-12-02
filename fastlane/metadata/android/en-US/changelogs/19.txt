@@ -1,6 +1,7 @@
 v0.0.19
 
-- Select several photo folders at once; overlapping folders are merged without duplicates. WebDAV mounts from DAVx⁵ work as sources.
-- Per-orientation widget arrangement, alignment and width, now relative to the screen.
-- Quick links as a compact bar on the edge you choose, with configurable opacity and a hide/show button.
-- Add image tags: edit a label on screen or import a validated JSON file keyed by image MD5.
+- Several photo folders at once; overlapping folders merge, WebDAV mounts work as sources.
+- Per-orientation widget arrangement, alignment and width, relative to the screen.
+- Quick links bar on the edge you choose; the last link's name is no longer cut off.
+- Image tags: edit a label on screen or import a JSON file keyed by image MD5.
+- Agenda settings list each synced calendar with a switch to hide it.

@@ -6,7 +6,7 @@ AuthorWebSite: https://github.com/Japoneris
 WebSite: https://github.com/Japoneris/SlideShow
 SourceCode: https://github.com/Japoneris/SlideShow
 IssueTracker: https://github.com/Japoneris/SlideShow/issues
-Changelog: https://github.com/Japoneris/SlideShow/blob/HEAD/changelog/app.0.0.18.md
+Changelog: https://github.com/Japoneris/SlideShow/blob/HEAD/changelog/app.0.0.19.md
 
 AutoName: SlideShow
 
@@ -14,8 +14,8 @@ RepoType: git
 Repo: https://github.com/Japoneris/SlideShow
 
 Builds:
-  - versionName: 0.0.18
-    versionCode: 18
+  - versionName: 0.0.19
+    versionCode: 19
     commit: 4573b56b50fde96fbf35ac26eca97c70a7e44b4f
     subdir: app
     gradle:
@@ -24,5 +24,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.0.18
-CurrentVersionCode: 18
+CurrentVersion: 0.0.19
+CurrentVersionCode: 19
