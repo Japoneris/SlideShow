@@ -88,7 +88,10 @@ import kotlin.math.abs
 
 
 @Composable
-fun CalendarWidgetCard(onEventClick: (CalendarEvent) -> Unit) {
+fun CalendarWidgetCard(
+    onEventClick: (CalendarEvent) -> Unit,
+    selectedCalendarIds: Set<Long> = emptySet()
+) {
     var viewMode by rememberSaveable { mutableStateOf(CalendarViewMode.MONTH) }
     var anchorEpochDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     // When the day view was opened by tapping a day in the month/week view, remember
@@ -112,12 +115,13 @@ fun CalendarWidgetCard(onEventClick: (CalendarEvent) -> Unit) {
     ) { granted -> hasCalendarPermission = granted }
 
     // Re-query the calendar provider when the visible range changes (DAVx5 keeps
-    // the provider itself in sync in the background)
-    LaunchedEffect(viewMode, anchorEpochDay, hasCalendarPermission) {
+    // the provider itself in sync in the background) or when the set of enabled
+    // calendars changes.
+    LaunchedEffect(viewMode, anchorEpochDay, hasCalendarPermission, selectedCalendarIds) {
         events = if (hasCalendarPermission) {
             withContext(Dispatchers.IO) {
                 val (fromMillis, toMillis) = CalendarRange.queryRange(anchorDate, viewMode)
-                CalendarService.queryEvents(context, fromMillis, toMillis)
+                CalendarService.queryEvents(context, fromMillis, toMillis, selectedCalendarIds)
             }
         } else {
             emptyList()

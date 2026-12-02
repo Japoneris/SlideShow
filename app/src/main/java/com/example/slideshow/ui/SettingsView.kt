@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.CalendarService
 import com.example.slideshow.data.ImageFitMode
+import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.QuickLink
 import com.example.slideshow.data.SortOrder
 import com.example.slideshow.data.TagStore
@@ -60,6 +61,7 @@ internal enum class SettingsScreen {
 fun SettingsView(
     settings: AppSettings,
     tagStore: TagStore,
+    images: List<ImageItem>,
     onTagsChanged: () -> Unit,
     onSettingsChanged: (AppSettings) -> Unit,
     onPickFolder: () -> Unit,
@@ -101,6 +103,7 @@ fun SettingsView(
         SettingsScreen.TAGS -> TagsSettingsScreen(
             settings = settings,
             tagStore = tagStore,
+            images = images,
             onSettingsChanged = onSettingsChanged,
             onTagsChanged = onTagsChanged,
             onBack = { currentScreen = SettingsScreen.MAIN }

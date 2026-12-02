@@ -296,4 +296,19 @@ class SettingsRepositoryTest {
         assertEquals(1f, tagBackgroundAlpha(100), 0.0001f)
         assertEquals(0.8f, tagBackgroundAlpha(80), 0.0001f)
     }
+
+    @Test
+    fun selectedCalendarIdsRoundTripAndStayEmptyForAllCalendars() {
+        val store = InMemoryKeyValueStore()
+
+        SettingsRepository.save(store, AppSettings(selectedCalendarIds = setOf(7L, 3L)))
+        assertEquals(setOf(3L, 7L), SettingsRepository.load(store).selectedCalendarIds)
+
+        SettingsRepository.save(store, AppSettings(selectedCalendarIds = emptySet()))
+        assertEquals(emptySet<Long>(), SettingsRepository.load(store).selectedCalendarIds)
+
+        // An upgrade or a hand-edited preference must not break the query.
+        store.putString("selected_calendar_ids", "4, not-an-id, 9, 0")
+        assertEquals(setOf(4L, 9L), SettingsRepository.load(store).selectedCalendarIds)
+    }
 }

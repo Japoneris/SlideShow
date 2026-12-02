@@ -71,6 +71,8 @@ data class AppSettings(
     val sleepEndHour: Int = 7,
     val sleepEndMinute: Int = 0,
     val isCalendarEnabled: Boolean = true,
+    /** Calendar collections shown in the widget; empty means every calendar. */
+    val selectedCalendarIds: Set<Long> = emptySet(),
     val isWeatherEnabled: Boolean = true,
     val isTimeEnabled: Boolean = true,
     val showSeconds: Boolean = false,

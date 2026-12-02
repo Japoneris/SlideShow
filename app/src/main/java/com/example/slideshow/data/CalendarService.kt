@@ -18,6 +18,14 @@ data class CalendarEvent(
     val availability: String?
 )
 
+/** One calendar collection readable through the provider (typically a DAVx⁵ sync). */
+data class CalendarInfo(
+    val id: Long,
+    val displayName: String,
+    val accountName: String?,
+    val color: Int? = null
+)
+
 object CalendarService {
 
     // Read-only: the app never writes to the calendar provider.
@@ -25,10 +33,64 @@ object CalendarService {
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED
 
+    // Calendars the provider exposes, i.e. every collection DAVx⁵ is allowed to sync
+    // to the device. The list drives the per-calendar switches in the settings.
+    fun queryCalendars(context: Context): List<CalendarInfo> {
+        if (!hasReadPermission(context)) return emptyList()
+
+        val projection = arrayOf(
+            CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+            CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.CALENDAR_COLOR
+        )
+
+        return try {
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                projection,
+                null,
+                null,
+                "${CalendarContract.Calendars.CALENDAR_DISPLAY_NAME} ASC"
+            )?.use { cursor ->
+                val idIdx = cursor.getColumnIndex(CalendarContract.Calendars._ID)
+                val nameIdx = cursor.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
+                val accountIdx = cursor.getColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
+                val colorIdx = cursor.getColumnIndex(CalendarContract.Calendars.CALENDAR_COLOR)
+
+                val calendars = mutableListOf<CalendarInfo>()
+                while (cursor.moveToNext()) {
+                    val id = if (idIdx >= 0) cursor.getLong(idIdx) else continue
+                    val name = if (nameIdx >= 0) cursor.getString(nameIdx)?.trim().orEmpty() else ""
+                    calendars.add(
+                        CalendarInfo(
+                            id = id,
+                            displayName = name.ifBlank { "(No name)" },
+                            accountName = if (accountIdx >= 0) {
+                                cursor.getString(accountIdx)?.trim()?.ifBlank { null }
+                            } else null,
+                            color = if (colorIdx >= 0) cursor.getInt(colorIdx) else null
+                        )
+                    )
+                }
+                calendars
+            } ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     // Reads events from the Android calendar provider, which is populated by DAVx5
     // syncing a self-hosted CalDAV server (Nextcloud, Radicale, Baïkal, ...).
     // The Instances table is used so recurring events come back already expanded.
-    fun queryEvents(context: Context, fromMillis: Long, toMillis: Long): List<CalendarEvent> {
+    // An empty [calendarIds] means every calendar; otherwise only the selected
+    // collections contribute events.
+    fun queryEvents(
+        context: Context,
+        fromMillis: Long,
+        toMillis: Long,
+        calendarIds: Set<Long> = emptySet()
+    ): List<CalendarEvent> {
         if (!hasReadPermission(context)) return emptyList()
 
         val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
@@ -45,12 +107,14 @@ object CalendarService {
             CalendarContract.Instances.ORGANIZER,
             CalendarContract.Instances.AVAILABILITY
         )
+        val selection = calendarIdClause(calendarIds)
+            ?.let { "${CalendarContract.Instances.CALENDAR_ID} IN ($it)" }
 
         return try {
             context.contentResolver.query(
                 builder.build(),
                 projection,
-                null,
+                selection,
                 null,
                 "${CalendarContract.Instances.BEGIN} ASC"
             )?.use { cursor ->
@@ -108,4 +172,14 @@ object CalendarService {
         CalendarContract.Instances.AVAILABILITY_TENTATIVE -> "Tentative"
         else -> null
     }
+}
+
+/**
+ * Comma-separated calendar ids for an SQL `IN (...)` clause, or null when every
+ * calendar is selected. Invalid ids are dropped so a stale preference cannot
+ * produce an empty result set.
+ */
+fun calendarIdClause(calendarIds: Set<Long>): String? {
+    val ids = calendarIds.filter { it > 0 }.distinct().sorted()
+    return ids.takeIf { it.isNotEmpty() }?.joinToString(",")
 }

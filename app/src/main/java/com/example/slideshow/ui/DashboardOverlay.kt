@@ -327,7 +327,10 @@ internal fun DashboardOverlay(
                             }
                             if (showCalendarWidget) {
                                 SizedWidgetBox(widths.calendar.dp, 460.dp) {
-                                    CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                                    CalendarWidgetCard(
+                                        onEventClick = onCalendarEventClick,
+                                        selectedCalendarIds = settings.selectedCalendarIds
+                                    )
                                 }
                             }
                         }
@@ -354,7 +357,10 @@ internal fun DashboardOverlay(
                             }
                             if (showCalendarWidget) {
                                 SizedWidgetBox(widths.calendar.dp, 460.dp) {
-                                    CalendarWidgetCard(onEventClick = onCalendarEventClick)
+                                    CalendarWidgetCard(
+                                        onEventClick = onCalendarEventClick,
+                                        selectedCalendarIds = settings.selectedCalendarIds
+                                    )
                                 }
                             }
                         }

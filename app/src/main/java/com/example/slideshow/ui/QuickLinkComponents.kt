@@ -124,16 +124,14 @@ fun QuickLinksBar(
     val scrollState = rememberScrollState()
 
     BoxWithConstraints(modifier = modifier) {
-        // The background stops at the last icon instead of covering the whole edge.
-        val crossAxis = if (vertical) {
-            minOf((links.size * 64 + 12).dp, maxHeight - 24.dp)
-        } else {
-            minOf((links.size * 76 + 12).dp, maxWidth - 24.dp)
-        }
+        // The background wraps the items and stops after the last one instead of covering
+        // the whole edge. Measuring the content (instead of assuming a fixed item size)
+        // keeps the label of the last item inside the panel; the cap leaves a margin at
+        // the far end and lets the bar scroll when the links do not fit.
         val barModifier = if (vertical) {
-            Modifier.width(80.dp).height(crossAxis)
+            Modifier.width(80.dp).heightIn(max = maxHeight - 12.dp)
         } else {
-            Modifier.height(88.dp).width(crossAxis)
+            Modifier.height(88.dp).widthIn(max = maxWidth - 12.dp)
         }
 
         Box(
@@ -149,7 +147,6 @@ fun QuickLinksBar(
             if (vertical) {
                 Column(
                     modifier = Modifier
-                        .height(crossAxis)
                         .padding(vertical = 8.dp)
                         .verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -162,7 +159,6 @@ fun QuickLinksBar(
             } else {
                 Row(
                     modifier = Modifier
-                        .width(crossAxis)
                         .padding(horizontal = 8.dp)
                         .horizontalScroll(scrollState),
                     verticalAlignment = Alignment.CenterVertically,
@@ -207,6 +203,9 @@ private fun QuickLinkBarItem(link: QuickLink, onClick: () -> Unit) {
             text = link.name,
             color = Color.White,
             fontSize = 10.sp,
+            // Without an explicit line height the label inherits bodyLarge's 24.sp,
+            // which inflates every bar item and pushes the last one out of the panel.
+            lineHeight = 12.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

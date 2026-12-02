@@ -60,115 +60,8 @@ internal fun QuickLinksSettingsScreen(
     var showLinkDialog by remember { mutableStateOf(false) }
 
     SettingsScaffold(title = "Quick Links", onBack = onBack) {
-        SettingsSection(title = "Quick Links") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Enable Quick Links",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Show a compact bar of shortcuts (icon and name) on the selected screen edge",
-                        color = AppColors.TextMuted,
-                        fontSize = 12.sp
-                    )
-                }
-                Switch(
-                    checked = settings.isQuickLinksEnabled,
-                    onCheckedChange = { onSettingsChanged(settings.copy(isQuickLinksEnabled = it)) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = AppColors.Success
-                    )
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsSection(title = "Bar position") {
-            Text(
-                text = "Edge of the screen where the quick links bar is shown. The dashboard makes room for it automatically.",
-                color = AppColors.TextMuted,
-                fontSize = 12.sp
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            listOf(
-                QuickLinkBarPosition.TOP to "Top",
-                QuickLinkBarPosition.LEFT to "Left",
-                QuickLinkBarPosition.RIGHT to "Right",
-                QuickLinkBarPosition.BOTTOM to "Bottom"
-            ).forEach { (position, label) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            onSettingsChanged(settings.copy(quickLinksBarPosition = position))
-                        }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = settings.quickLinksBarPosition == position,
-                        onClick = { onSettingsChanged(settings.copy(quickLinksBarPosition = position)) },
-                        colors = RadioButtonDefaults.colors(
-                            selectedColor = AppColors.Accent,
-                            unselectedColor = AppColors.Border
-                        )
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsSection(title = "Bar appearance") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Bar background opacity",
-                    color = Color.White,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = "${settings.quickLinksBarOpacityPercent}%",
-                    color = AppColors.Accent,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Text(
-                text = "Lower values make the bar more transparent so the photo stays visible behind it.",
-                color = AppColors.TextMuted,
-                fontSize = 12.sp
-            )
-            Slider(
-                value = settings.quickLinksBarOpacityPercent.toFloat(),
-                onValueChange = {
-                    onSettingsChanged(
-                        settings.copy(quickLinksBarOpacityPercent = it.roundToInt())
-                    )
-                },
-                valueRange = QUICK_LINKS_BAR_MIN_OPACITY.toFloat()..QUICK_LINKS_BAR_MAX_OPACITY.toFloat(),
-                steps = QUICK_LINKS_BAR_MAX_OPACITY - QUICK_LINKS_BAR_MIN_OPACITY - 1,
-                colors = SliderDefaults.colors(
-                    thumbColor = AppColors.Accent,
-                    activeTrackColor = AppColors.Accent
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
+        // The links themselves come first: adding and reordering them is by far the
+        // most frequent action on this screen.
         SettingsSection(title = "Manage Links") {
             Text(
                 text = "Shortcuts shown on the quick links bar: websites (https://...), phone calls (tel:...) or apps.",
@@ -307,6 +200,115 @@ internal fun QuickLinksSettingsScreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        SettingsSection(title = "Quick Links") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Enable Quick Links",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Show a compact bar of shortcuts (icon and name) on the selected screen edge",
+                        color = AppColors.TextMuted,
+                        fontSize = 12.sp
+                    )
+                }
+                Switch(
+                    checked = settings.isQuickLinksEnabled,
+                    onCheckedChange = { onSettingsChanged(settings.copy(isQuickLinksEnabled = it)) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = AppColors.Success
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        SettingsSection(title = "Bar position") {
+            Text(
+                text = "Edge of the screen where the quick links bar is shown. The dashboard makes room for it automatically.",
+                color = AppColors.TextMuted,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            listOf(
+                QuickLinkBarPosition.TOP to "Top",
+                QuickLinkBarPosition.LEFT to "Left",
+                QuickLinkBarPosition.RIGHT to "Right",
+                QuickLinkBarPosition.BOTTOM to "Bottom"
+            ).forEach { (position, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onSettingsChanged(settings.copy(quickLinksBarPosition = position))
+                        }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = settings.quickLinksBarPosition == position,
+                        onClick = { onSettingsChanged(settings.copy(quickLinksBarPosition = position)) },
+                        colors = RadioButtonDefaults.colors(
+                            selectedColor = AppColors.Accent,
+                            unselectedColor = AppColors.Border
+                        )
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        SettingsSection(title = "Bar appearance") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Bar background opacity",
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "${settings.quickLinksBarOpacityPercent}%",
+                    color = AppColors.Accent,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = "Lower values make the bar more transparent so the photo stays visible behind it.",
+                color = AppColors.TextMuted,
+                fontSize = 12.sp
+            )
+            Slider(
+                value = settings.quickLinksBarOpacityPercent.toFloat(),
+                onValueChange = {
+                    onSettingsChanged(
+                        settings.copy(quickLinksBarOpacityPercent = it.roundToInt())
+                    )
+                },
+                valueRange = QUICK_LINKS_BAR_MIN_OPACITY.toFloat()..QUICK_LINKS_BAR_MAX_OPACITY.toFloat(),
+                steps = QUICK_LINKS_BAR_MAX_OPACITY - QUICK_LINKS_BAR_MIN_OPACITY - 1,
+                colors = SliderDefaults.colors(
+                    thumbColor = AppColors.Accent,
+                    activeTrackColor = AppColors.Accent
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         Spacer(modifier = Modifier.height(32.dp))
     }
 
@@ -326,4 +328,3 @@ internal fun QuickLinksSettingsScreen(
         )
     }
 }
-

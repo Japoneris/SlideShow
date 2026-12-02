@@ -261,6 +261,7 @@ fun MainScreen(
                     SettingsView(
                         settings = settings,
                         tagStore = tagStore,
+                        images = images,
                         onTagsChanged = { tagsVersion++ },
                         onSettingsChanged = onSettingsChanged,
                         onPickFolder = onPickFolder,

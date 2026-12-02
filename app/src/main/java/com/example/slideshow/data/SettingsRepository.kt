@@ -81,6 +81,7 @@ object SettingsRepository {
     private const val KEY_SLEEP_END_H = "sleep_end_h"
     private const val KEY_SLEEP_END_M = "sleep_end_m"
     private const val KEY_CALENDAR_ENABLED = "calendar_enabled"
+    private const val KEY_SELECTED_CALENDAR_IDS = "selected_calendar_ids"
     private const val KEY_WEATHER_ENABLED = "weather_enabled"
     private const val KEY_TIME_ENABLED = "time_enabled"
     private const val KEY_SHOW_SECONDS = "show_seconds"
@@ -131,6 +132,7 @@ object SettingsRepository {
             sleepEndHour = store.getInt(KEY_SLEEP_END_H, defaults.sleepEndHour),
             sleepEndMinute = store.getInt(KEY_SLEEP_END_M, defaults.sleepEndMinute),
             isCalendarEnabled = store.getBoolean(KEY_CALENDAR_ENABLED, defaults.isCalendarEnabled),
+            selectedCalendarIds = parseCalendarIds(store.getString(KEY_SELECTED_CALENDAR_IDS, null)),
             isWeatherEnabled = store.getBoolean(KEY_WEATHER_ENABLED, defaults.isWeatherEnabled),
             isTimeEnabled = store.getBoolean(KEY_TIME_ENABLED, defaults.isTimeEnabled),
             showSeconds = store.getBoolean(KEY_SHOW_SECONDS, defaults.showSeconds),
@@ -193,6 +195,7 @@ object SettingsRepository {
         store.putInt(KEY_SLEEP_END_H, settings.sleepEndHour)
         store.putInt(KEY_SLEEP_END_M, settings.sleepEndMinute)
         store.putBoolean(KEY_CALENDAR_ENABLED, settings.isCalendarEnabled)
+        store.putString(KEY_SELECTED_CALENDAR_IDS, calendarIdsToStored(settings.selectedCalendarIds))
         store.putBoolean(KEY_WEATHER_ENABLED, settings.isWeatherEnabled)
         store.putBoolean(KEY_TIME_ENABLED, settings.isTimeEnabled)
         store.putBoolean(KEY_SHOW_SECONDS, settings.showSeconds)
@@ -222,6 +225,17 @@ object SettingsRepository {
     }
 
     private fun defaults(): AppSettings = AppSettings()
+
+    /** An empty selection is stored as an empty string and means "every calendar". */
+    internal fun calendarIdsToStored(ids: Set<Long>): String =
+        ids.filter { it > 0 }.distinct().sorted().joinToString(",")
+
+    internal fun parseCalendarIds(raw: String?): Set<Long> =
+        raw?.split(',')
+            ?.mapNotNull { it.trim().toLongOrNull() }
+            ?.filter { it > 0 }
+            ?.toSet()
+            ?: emptySet()
 
     private fun loadFolders(store: SettingsKeyValueStore, defaults: AppSettings): List<ImageFolder> {
         val storedJson = store.getString(KEY_IMAGE_FOLDERS, null)

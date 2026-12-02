@@ -9,16 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,11 +34,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.slideshow.data.AppSettings
+import com.example.slideshow.data.ImageHashCache
+import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.TAG_BACKGROUND_MAX_OPACITY
 import com.example.slideshow.data.TAG_BACKGROUND_MIN_OPACITY
 import com.example.slideshow.data.TagJson
 import com.example.slideshow.data.TagParseResult
 import com.example.slideshow.data.TagStore
+import com.example.slideshow.data.tagStats
 import com.example.slideshow.ui.theme.AppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,6 +54,7 @@ import kotlin.math.roundToInt
 internal fun TagsSettingsScreen(
     settings: AppSettings,
     tagStore: TagStore,
+    images: List<ImageItem>,
     onSettingsChanged: (AppSettings) -> Unit,
     onTagsChanged: () -> Unit,
     onBack: () -> Unit
@@ -61,6 +67,10 @@ internal fun TagsSettingsScreen(
     var pendingFileName by remember { mutableStateOf("") }
     var overwriteChecked by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
+
+    // Hashes of the images currently on the device. Hashes are only computed when a
+    // tag exists to match; null means "not known yet" while they are being read.
+    var deviceHashes by remember { mutableStateOf<Set<String>?>(null) }
 
     val openJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -115,17 +125,41 @@ internal fun TagsSettingsScreen(
     }
 
     SettingsScaffold(title = "Image Tags", onBack = onBack) {
-        val manualCount = tagStore.data.manual.count { it.value.isNotBlank() }
+        val taggedHashes = remember(tagStore.data) { tagStore.exportTags().keys }
+        LaunchedEffect(images, taggedHashes) {
+            // Nothing to match: report an empty device instead of "checking" forever.
+            deviceHashes = if (taggedHashes.isEmpty() || images.isEmpty()) emptySet() else null
+            if (taggedHashes.isNotEmpty() && images.isNotEmpty()) {
+                deviceHashes = withContext(Dispatchers.IO) {
+                    images.mapNotNull { ImageHashCache.md5(context.contentResolver, it) }.toSet()
+                }
+            }
+        }
+
+        val stats = tagStats(taggedHashes, deviceHashes)
+        val statsLine = when {
+            images.isEmpty() -> "No image is loaded on this device."
+            deviceHashes == null -> "Checking the images on this device…"
+            stats.orphanCount == 0 -> "Every tag matches an image on this device."
+            else -> "${stats.onDeviceCount} match an image on this device, " +
+                "${stats.orphanCount} match none."
+        }
+
         val importedCount = tagStore.data.imported.size
         val exportCount = tagStore.exportTags().size
 
         SettingsSection(title = "Manual tags") {
             Text(
-                text = "Open an image and tap the tag button in the dashboard top bar to add or edit its tag. " +
-                    "Tags are stored by image hash, so they follow the photo if it is renamed or moved. " +
-                    "$manualCount image(s) currently have a manual tag.",
-                color = AppColors.TextMuted,
+                text = "Currently ${stats.taggedCount} image(s) with a tag.",
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = statsLine,
+                color = AppColors.TextMuted,
+                fontSize = 12.sp
             )
         }
 
@@ -172,7 +206,7 @@ internal fun TagsSettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        SettingsSection(title = "Automated tags") {
+        SettingsSection(title = "Import / Export") {
             Text(
                 text = "Load a JSON file that maps MD5 hashes to tags. Every key must be a 32-character " +
                     "MD5 hash and every value a single non-empty string. Invalid files are rejected. " +
@@ -188,24 +222,45 @@ internal fun TagsSettingsScreen(
                 fontSize = 12.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = { openJsonLauncher.launch("*/*") }) {
+            Button(
+                onClick = { openJsonLauncher.launch("*/*") },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AppColors.Primary,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(8.dp)
+            ) {
                 Text("Load JSON file")
             }
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
+            Button(
                 onClick = { showClearConfirm = true },
-                enabled = importedCount > 0
+                enabled = importedCount > 0,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AppColors.Danger,
+                    contentColor = AppColors.Background,
+                    disabledContainerColor = AppColors.Disabled,
+                    disabledContentColor = AppColors.TextMuted
+                ),
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text("Clear imported tags")
             }
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
+            Button(
                 onClick = {
                     val name = "slideshow-tags-" +
                         LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + ".json"
                     exportJsonLauncher.launch(name)
                 },
-                enabled = exportCount > 0
+                enabled = exportCount > 0,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AppColors.Accent,
+                    contentColor = AppColors.Background,
+                    disabledContainerColor = AppColors.Disabled,
+                    disabledContentColor = AppColors.TextMuted
+                ),
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text("Export tags")
             }
