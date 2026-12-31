@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.CalendarEvent
 import com.example.slideshow.data.CalendarRange
@@ -94,12 +95,12 @@ fun FrontpageView(
     settings: AppSettings,
     images: List<ImageItem>,
     currentImageIndex: Int,
+    isLandscape: Boolean,
     onPrevImage: () -> Unit,
     onNextImage: () -> Unit,
     isPlaying: Boolean,
     onTogglePlayback: () -> Unit,
     onInfoPanelVisibilityChange: (Boolean) -> Unit,
-    onResetIndex: () -> Unit,
     weatherInfo: WeatherInfo?,
     isFetchingWeather: Boolean,
     onRefreshWeather: () -> Unit,
@@ -144,15 +145,12 @@ fun FrontpageView(
     var showTagDialog by remember { mutableStateOf(false) }
     var selectedCalendarEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var imageMetadata by remember { mutableStateOf<ImageMetadata?>(null) }
-    var filteredImages by remember { mutableStateOf(images) }
     var currentTag by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val tagData = remember(tagsVersion) { tagStore.data }
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, filteredImages) {
-        if (isPlaying && filteredImages.isNotEmpty()) {
+    LaunchedEffect(currentImageIndex, isPlaying, settings.transitionIntervalSec, images) {
+        if (isPlaying && images.isNotEmpty()) {
             delay(settings.transitionIntervalSec * 1000L)
             onNextImage()
         }
@@ -182,34 +180,16 @@ fun FrontpageView(
     // Load the full image metadata when the info panel opens
     LaunchedEffect(showInfoPanel, currentImageIndex) {
         if (showInfoPanel && images.isNotEmpty()) {
-            filteredImages.getOrNull(currentImageIndex)?.let { image ->
+            images.getOrNull(currentImageIndex)?.let { image ->
                 imageMetadata = loadImageMetadata(context, image.uri, settings.isGeocodingEnabled)
             }
         }
     }
 
-    // Image subsetting: filter by rotation
-    // When enabled, show only images matching current screen orientation
-    // Landscape mode: only show landscape images (width > height)
-    // Portrait mode: only show portrait images (width < height)
-    // Re-filters when orientation changes; resets index so the current image is NOT preserved
-    LaunchedEffect(settings.imageSubsettingEnabled, isLandscape) {
-        if (settings.imageSubsettingEnabled) {
-            filteredImages = images.filter {
-                (isLandscape && it.width > it.height) ||
-                (!isLandscape && it.width < it.height) ||
-                (it.width == 0 || it.height == 0)
-            }
-            onResetIndex()
-        } else {
-            filteredImages = images
-        }
-    }
-
     // Resolve the displayed image's tag from its MD5 hash. Hashing is skipped
-    // until at least one tag exists, and uses the subsetted list when active.
-    LaunchedEffect(filteredImages, currentImageIndex, tagData) {
-        val image = filteredImages.getOrNull(currentImageIndex)
+    // until at least one tag exists.
+    LaunchedEffect(images, currentImageIndex, tagData) {
+        val image = images.getOrNull(currentImageIndex)
         if ((tagData.manual.isEmpty() && tagData.imported.isEmpty()) || image == null) {
             currentTag = null
             return@LaunchedEffect
@@ -237,7 +217,7 @@ fun FrontpageView(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(images.size) {
+            .pointerInput(images) {
                 if (images.isEmpty()) return@pointerInput
                 val slop = viewConfiguration.touchSlop.toFloat()
                 awaitEachGesture {
@@ -284,14 +264,15 @@ fun FrontpageView(
         )
 
         // Full-screen image
-        val selectedImage = filteredImages.getOrNull(currentImageIndex) ?: images.firstOrNull()
+        val selectedImage = images.getOrNull(currentImageIndex)
         if (selectedImage != null) {
             when (imagePresentation(settings.imageFitMode)) {
-                ImagePresentation.CROP -> AsyncImage(
+                ImagePresentation.CROP -> SubcomposeAsyncImage(
                     model = selectedImage.uri,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    error = { BrokenImagePlaceholder(selectedImage.name) }
                 )
 
                 ImagePresentation.FIT_ON_BLACK -> Box(
@@ -299,11 +280,12 @@ fun FrontpageView(
                         .fillMaxSize()
                         .background(Color.Black)
                 ) {
-                    AsyncImage(
+                    SubcomposeAsyncImage(
                         model = selectedImage.uri,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        error = { BrokenImagePlaceholder(selectedImage.name) }
                     )
                 }
 
@@ -325,14 +307,24 @@ fun FrontpageView(
                             .fillMaxSize()
                             .background(AppColors.BlurScrim)
                     )
-                    AsyncImage(
+                    SubcomposeAsyncImage(
                         model = selectedImage.uri,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        error = { BrokenImagePlaceholder(selectedImage.name) }
                     )
                 }
             }
+        }
+
+        if (selectedImage == null && settings.imageSubsettingEnabled) {
+            Text(
+                text = "No photos match this screen orientation",
+                color = AppColors.TextMuted,
+                fontSize = 14.sp,
+                modifier = Modifier.align(Alignment.Center)
+            )
         }
 
         // Tag for the current image, if any
@@ -381,7 +373,7 @@ fun FrontpageView(
     }
 
     // Image info panel overlay (portrait: bottom panel, landscape: right panel)
-    val panelImage = filteredImages.getOrNull(currentImageIndex)
+    val panelImage = images.getOrNull(currentImageIndex)
     if (panelImage != null) {
         ImageInfoPanelOverlay(
             visible = showInfoPanel,
@@ -394,7 +386,7 @@ fun FrontpageView(
     }
 
     if (showTagDialog) {
-        filteredImages.getOrNull(currentImageIndex)?.let { image ->
+        images.getOrNull(currentImageIndex)?.let { image ->
             TagEditDialog(
                 initialTag = currentTag.orEmpty(),
                 onDismiss = { showTagDialog = false },
@@ -413,5 +405,34 @@ fun FrontpageView(
         )
     }
 
+}
+
+@Composable
+private fun BrokenImagePlaceholder(name: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppColors.Background),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Info,
+                contentDescription = null,
+                tint = AppColors.Accent,
+                modifier = Modifier.size(40.dp)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = BrokenImageText.message(name),
+                color = AppColors.TextMuted,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
 }
 

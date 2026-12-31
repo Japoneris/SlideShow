@@ -1,6 +1,7 @@
 package com.example.slideshow.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,5 +61,19 @@ class ExifMetadataTest {
     @Test
     fun captureDateRejectsBlankButNonEmptyText() {
         assertNull(ExifMetadata.parseCaptureDate("   "))
+    }
+
+    @Test
+    fun orientationsFiveThroughEightSwapStoredDimensions() {
+        assertTrue(ExifMetadata.swapsDimensions(5))
+        assertTrue(ExifMetadata.swapsDimensions(6))
+        assertTrue(ExifMetadata.swapsDimensions(7))
+        assertTrue(ExifMetadata.swapsDimensions(8))
+        assertFalse(ExifMetadata.swapsDimensions(1))
+        assertFalse(ExifMetadata.swapsDimensions(3))
+
+        assertEquals(Pair(3000, 4000), ExifMetadata.orientedDimensions(4000, 3000, 6))
+        assertEquals(Pair(4000, 3000), ExifMetadata.orientedDimensions(4000, 3000, 1))
+        assertEquals(Pair(0, 0), ExifMetadata.orientedDimensions(0, 0, 6))
     }
 }

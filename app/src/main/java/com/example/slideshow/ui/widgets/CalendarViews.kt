@@ -132,7 +132,7 @@ internal fun CalendarWeekContent(
 ) {
     val today = LocalDate.now()
     val weekStart = anchorDate.minusDays((anchorDate.dayOfWeek.value - 1).toLong())
-    val daysWithEvents = events.map { CalendarRange.eventDate(it.begin) }.toSet()
+    val daysWithEvents = events.flatMap { CalendarRange.eventDates(it) }.toSet()
 
     Row(modifier = Modifier.fillMaxWidth()) {
         for (i in 0 until 7) {
@@ -194,7 +194,7 @@ internal fun CalendarMonthContent(
     val daysInMonth = yearMonth.lengthOfMonth()
     val totalCells = ((startDay - 1) + daysInMonth + 6) / 7 * 7
     val today = LocalDate.now()
-    val daysWithEvents = events.map { CalendarRange.eventDate(it.begin) }.toSet()
+    val daysWithEvents = events.flatMap { CalendarRange.eventDates(it) }.toSet()
 
     Column {
         val daysOfWeek = listOf("M", "T", "W", "T", "F", "S", "S")

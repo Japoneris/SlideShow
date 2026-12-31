@@ -231,7 +231,7 @@ fun CalendarWidgetCard(
                     // the day-range query is still in flight
                     CalendarViewMode.DAY -> CalendarDayContent(
                         date = anchorDate,
-                        events = events.filter { CalendarRange.eventDate(it.begin) == anchorDate },
+                        events = events.filter { CalendarRange.eventCoversDate(it, anchorDate) },
                         onEventClick = onEventClick
                     )
                     CalendarViewMode.WEEK -> CalendarWeekContent(anchorDate, events) { day ->
@@ -306,8 +306,14 @@ internal fun eventTimeLabel(event: CalendarEvent): String {
     return "$begin – $end"
 }
 
-internal fun eventFullDateLabel(event: CalendarEvent): String =
-    Instant.ofEpochMilli(event.begin)
-        .atZone(ZoneId.systemDefault())
-        .toLocalDate()
-        .format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault()))
+internal fun eventFullDateLabel(event: CalendarEvent): String {
+    val formatter = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())
+    val dates = CalendarRange.eventDates(event)
+    val first = dates.first()
+    val last = dates.last()
+    return if (last > first) {
+        "${first.format(formatter)} – ${last.format(formatter)}"
+    } else {
+        first.format(formatter)
+    }
+}

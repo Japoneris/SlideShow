@@ -15,7 +15,11 @@ data class CalendarEvent(
     val location: String?,
     val description: String?,
     val organizer: String?,
-    val availability: String?
+    val availability: String?,
+    /** Inclusive Julian start day in the local timezone (Instances.START_DAY). */
+    val startDay: Long? = null,
+    /** Inclusive Julian end day in the local timezone (Instances.END_DAY). */
+    val endDay: Long? = null
 )
 
 /** One calendar collection readable through the provider (typically a DAVx⁵ sync). */
@@ -101,6 +105,8 @@ object CalendarService {
             CalendarContract.Instances.TITLE,
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
+            CalendarContract.Instances.START_DAY,
+            CalendarContract.Instances.END_DAY,
             CalendarContract.Instances.ALL_DAY,
             CalendarContract.Instances.EVENT_LOCATION,
             CalendarContract.Instances.DESCRIPTION,
@@ -121,6 +127,8 @@ object CalendarService {
                 val titleIdx = cursor.getColumnIndex(CalendarContract.Instances.TITLE)
                 val beginIdx = cursor.getColumnIndex(CalendarContract.Instances.BEGIN)
                 val endIdx = cursor.getColumnIndex(CalendarContract.Instances.END)
+                val startDayIdx = cursor.getColumnIndex(CalendarContract.Instances.START_DAY)
+                val endDayIdx = cursor.getColumnIndex(CalendarContract.Instances.END_DAY)
                 val allDayIdx = cursor.getColumnIndex(CalendarContract.Instances.ALL_DAY)
                 val locationIdx = cursor.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION)
                 val descriptionIdx = cursor.getColumnIndex(CalendarContract.Instances.DESCRIPTION)
@@ -132,6 +140,12 @@ object CalendarService {
                     val title = if (titleIdx >= 0) cursor.getString(titleIdx) ?: "" else ""
                     val begin = if (beginIdx >= 0) cursor.getLong(beginIdx) else 0L
                     val end = if (endIdx >= 0) cursor.getLong(endIdx) else begin
+                    val startDay = if (startDayIdx >= 0 && !cursor.isNull(startDayIdx)) {
+                        cursor.getLong(startDayIdx)
+                    } else null
+                    val endDay = if (endDayIdx >= 0 && !cursor.isNull(endDayIdx)) {
+                        cursor.getLong(endDayIdx)
+                    } else null
                     val allDay = if (allDayIdx >= 0) cursor.getInt(allDayIdx) == 1 else false
                     val location = if (locationIdx >= 0) {
                         cursor.getString(locationIdx)?.trim()?.ifBlank { null }
@@ -155,7 +169,9 @@ object CalendarService {
                             location = location,
                             description = description,
                             organizer = organizer,
-                            availability = availability
+                            availability = availability,
+                            startDay = startDay,
+                            endDay = endDay
                         )
                     )
                 }

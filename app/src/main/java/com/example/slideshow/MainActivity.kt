@@ -17,12 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.slideshow.data.AppSettings
 import com.example.slideshow.data.FolderOverlap
 import com.example.slideshow.data.FolderPaths
 import com.example.slideshow.data.ImageFolder
 import com.example.slideshow.data.ImageItem
+import com.example.slideshow.data.ImageListRefresh
 import com.example.slideshow.data.ImageLoader
 import com.example.slideshow.data.ImageHashCache
 import com.example.slideshow.data.SettingsRepository
@@ -31,6 +34,7 @@ import com.example.slideshow.data.TagStore
 import com.example.slideshow.ui.MainScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var setupMessageState by mutableStateOf<String?>(null)
     private var folderWarningState by mutableStateOf<FolderWarning?>(null)
     private var scanJob: Job? = null
+    private var hasResumed = false
 
     private val settingsStore by lazy {
         SharedPreferencesSettingsStore(
@@ -130,6 +135,18 @@ class MainActivity : ComponentActivity() {
         // Scan images on launch if a folder is already configured
         scanImages()
 
+        // Rescan the selected folders while the app is in the foreground so newly
+        // added photos appear without restarting the app. Background scans are
+        // silent and do not replace the list unless its contents changed.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (isActive) {
+                    delay(ImageListRefresh.INTERVAL_MS)
+                    scanImages(showScanningIndicator = false)
+                }
+            }
+        }
+
         setContent {
             MaterialTheme {
                 Surface(
@@ -195,8 +212,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun scanImages() {
+    private fun scanImages(showScanningIndicator: Boolean = true) {
         val folders = settingsState.folders
+        // A background refresh must not cancel an already-running explicit scan.
+        if (!showScanningIndicator && scanJob?.isActive == true) return
         scanJob?.cancel()
 
         if (folders.isEmpty()) {
@@ -207,8 +226,10 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        isScanningState = true
-        setupMessageState = null
+        if (showScanningIndicator) {
+            isScanningState = true
+            setupMessageState = null
+        }
         scanJob = lifecycleScope.launch(Dispatchers.IO) {
             val list = try {
                 ImageLoader.scanDirectories(this@MainActivity, folders)
@@ -219,15 +240,25 @@ class MainActivity : ComponentActivity() {
             if (!isActive) return@launch
             withContext(Dispatchers.Main) {
                 isScanningState = false
-                imagesState = list
-                setupMessageState = if (list.isEmpty()) {
-                    "No images were found in the selected folders."
-                } else {
-                    null
+                if (ImageListRefresh.shouldReplace(imagesState, list)) {
+                    imagesState = list
+                    setupMessageState = if (list.isEmpty()) {
+                        "No images were found in the selected folders."
+                    } else {
+                        null
+                    }
                 }
                 Log.d(TAG, "Scanned ${list.size} images from ${folders.size} folders.")
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // onCreate already scans on first launch; rescan when returning to the app
+        // so photos copied over while it was in the background show up immediately.
+        if (hasResumed) scanImages(showScanningIndicator = false)
+        hasResumed = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

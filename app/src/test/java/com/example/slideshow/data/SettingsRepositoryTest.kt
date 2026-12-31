@@ -152,7 +152,7 @@ class SettingsRepositoryTest {
         assertEquals(ImageFitMode.ZOOM, loaded.imageFitMode)
         assertEquals(false, loaded.imageSubsettingEnabled)
         assertEquals(true, loaded.isCalendarEnabled)
-        assertEquals(true, loaded.isWeatherEnabled)
+        assertEquals(false, loaded.isWeatherEnabled)
         assertEquals(true, loaded.isTimeEnabled)
         assertEquals(true, loaded.isDateEnabled)
         assertEquals(true, loaded.isQuickLinksEnabled)
@@ -168,6 +168,14 @@ class SettingsRepositoryTest {
         assertEquals("EEEE, d MMMM yyyy", loaded.dateFormat)
         assertEquals(80, loaded.tagBackgroundOpacityPercent)
         assertEquals(123L, loaded.randomSeed)
+    }
+
+    @Test
+    fun existingEnabledWeatherSettingSurvivesTheNewOffByDefault() {
+        val store = InMemoryKeyValueStore()
+        store.putBoolean("weather_enabled", true)
+
+        assertTrue(SettingsRepository.load(store).isWeatherEnabled)
     }
 
     @Test

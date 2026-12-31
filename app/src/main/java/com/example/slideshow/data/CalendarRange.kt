@@ -34,8 +34,30 @@ object CalendarRange {
         )
     }
 
+    /** Offset between Julian day numbers and java.time epoch days. */
+    const val JULIAN_DAY_EPOCH_OFFSET = 2440588L
+
     fun eventDate(beginMillis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
         Instant.ofEpochMilli(beginMillis).atZone(zone).toLocalDate()
+
+    /**
+     * Local calendar days occupied by an event. CalendarContract.Instances stores
+     * START_DAY/END_DAY as inclusive Julian days in the local timezone, which is
+     * authoritative for all-day events: their BEGIN/END are UTC midnight and would
+     * land on the previous day in western timezones. Falls back to BEGIN when the
+     * day columns are absent.
+     */
+    fun eventDates(event: CalendarEvent): List<LocalDate> {
+        val startDay = event.startDay
+        val endDay = event.endDay
+        if (startDay == null || endDay == null) return listOf(eventDate(event.begin))
+        val first = LocalDate.ofEpochDay(startDay - JULIAN_DAY_EPOCH_OFFSET)
+        val last = LocalDate.ofEpochDay(maxOf(endDay, startDay) - JULIAN_DAY_EPOCH_OFFSET)
+        return (first.toEpochDay()..last.toEpochDay()).map { LocalDate.ofEpochDay(it) }
+    }
+
+    fun eventCoversDate(event: CalendarEvent, date: LocalDate): Boolean =
+        eventDates(event).any { it == date }
 
     fun previousAnchor(date: LocalDate, mode: CalendarViewMode): LocalDate = when (mode) {
         CalendarViewMode.DAY -> date.minusDays(1)

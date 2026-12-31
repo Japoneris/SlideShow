@@ -1,6 +1,8 @@
 package com.example.slideshow.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetSizingTest {
@@ -170,5 +172,13 @@ class WidgetSizingTest {
 
         assertEquals(WidgetLayout.STACKED, settings.widgetLayoutFor(false))
         assertEquals(WidgetLayout.SIDE_BY_SIDE, settings.widgetLayoutFor(true))
+    }
+
+    @Test
+    fun phoneWidthsUseTheCompactTopBar() {
+        assertTrue(WidgetSizing.isCompactTopBar(411f))
+        assertTrue(WidgetSizing.isCompactTopBar(320f))
+        assertFalse(WidgetSizing.isCompactTopBar(600f))
+        assertFalse(WidgetSizing.isCompactTopBar(1280f))
     }
 }

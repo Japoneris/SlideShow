@@ -39,6 +39,7 @@ object ImageLoader {
         var width = 0
         var height = 0
         var dateTaken = 0L
+        var orientation = ExifInterface.ORIENTATION_NORMAL
 
         try {
             contentResolver.openInputStream(uri)?.use { stream ->
@@ -46,6 +47,10 @@ object ImageLoader {
                 dateTaken = ExifMetadata.parseCaptureDate(
                     exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
                 ) ?: 0L
+                orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
                 width = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
                 height = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
             }
@@ -59,7 +64,10 @@ object ImageLoader {
             height = fallback.second
         }
 
-        return ImageMetadata(width, height, dateTaken)
+        // BitmapFactory and EXIF width/length report stored pixels; EXIF 5..8
+        // rotate the displayed image by 90°, so swap them for orientation filtering.
+        val oriented = ExifMetadata.orientedDimensions(width, height, orientation)
+        return ImageMetadata(oriented.first, oriented.second, dateTaken)
     }
 
     fun scanDirectory(

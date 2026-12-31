@@ -73,7 +73,7 @@ data class AppSettings(
     val isCalendarEnabled: Boolean = true,
     /** Calendar collections shown in the widget; empty means every calendar. */
     val selectedCalendarIds: Set<Long> = emptySet(),
-    val isWeatherEnabled: Boolean = true,
+    val isWeatherEnabled: Boolean = false,
     val isTimeEnabled: Boolean = true,
     val showSeconds: Boolean = false,
     val isDateEnabled: Boolean = true,

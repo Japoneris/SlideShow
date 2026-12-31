@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -94,6 +95,7 @@ import java.util.*
 import kotlin.math.abs
 
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DashboardOverlay(
     settings: AppSettings,
@@ -145,18 +147,20 @@ internal fun DashboardOverlay(
                 .padding(contentPadding),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top bar - always visible: hamburger + time/date | widget toggles + info button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // Top bar - always visible: hamburger + time/date | widget toggles + info button.
+            // On narrow phones the action buttons move to their own wrapping row so
+            // none of them are clipped off the right edge.
+            val compactTopBar = WidgetSizing.isCompactTopBar(screenWidth)
+            val buttonSize = if (compactTopBar) 44.dp else 48.dp
+
+            @Composable
+            fun BrandAndClock() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = onMenuClick,
                         modifier = Modifier
                             .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                            .size(48.dp)
+                            .size(buttonSize)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Menu,
@@ -189,94 +193,125 @@ internal fun DashboardOverlay(
                         }
                     }
                 }
+            }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            @Composable
+            fun ActionButtons() {
+                IconButton(
+                    onClick = onTogglePlayback,
+                    modifier = Modifier
+                        .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
+                    .size(buttonSize)
                 ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (isPlaying) "Pause slideshow" else "Resume slideshow",
+                        tint = if (isPlaying) AppColors.Accent else Color.White,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                if (settings.isCalendarEnabled) {
                     IconButton(
-                        onClick = onTogglePlayback,
+                        onClick = onToggleCalendarWidget,
                         modifier = Modifier
                             .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                            .size(48.dp)
+                            .size(buttonSize)
                     ) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause slideshow" else "Resume slideshow",
-                            tint = if (isPlaying) AppColors.Accent else Color.White,
+                            imageVector = Icons.Filled.CalendarMonth,
+                            contentDescription = "Toggle Calendar Widget",
+                            tint = if (showCalendarWidget) AppColors.Accent else Color.White,
                             modifier = Modifier.size(26.dp)
                         )
                     }
-                    if (settings.isCalendarEnabled) {
-                        IconButton(
-                            onClick = onToggleCalendarWidget,
-                            modifier = Modifier
-                                .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CalendarMonth,
-                                contentDescription = "Toggle Calendar Widget",
-                                tint = if (showCalendarWidget) AppColors.Accent else Color.White,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
-                    if (settings.isWeatherEnabled) {
-                        IconButton(
-                            onClick = onToggleWeatherWidget,
-                            modifier = Modifier
-                                .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Cloud,
-                                contentDescription = "Toggle Weather Widget",
-                                tint = if (showWeatherWidget) AppColors.Accent else Color.White,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
-                    if (settings.isQuickLinksEnabled && settings.quickLinks.isNotEmpty()) {
-                        IconButton(
-                            onClick = onToggleQuickLinksBar,
-                            modifier = Modifier
-                                .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Link,
-                                contentDescription = if (showBar) "Hide Quick Links" else "Show Quick Links",
-                                tint = if (showBar) AppColors.Accent else Color.White,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
+                }
+                if (settings.isWeatherEnabled) {
                     IconButton(
-                        onClick = onEditTag,
+                        onClick = onToggleWeatherWidget,
                         modifier = Modifier
                             .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                            .size(48.dp)
+                            .size(buttonSize)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Sell,
-                            contentDescription = "Edit Image Tag",
-                            tint = Color.White,
+                            imageVector = Icons.Filled.Cloud,
+                            contentDescription = "Toggle Weather Widget",
+                            tint = if (showWeatherWidget) AppColors.Accent else Color.White,
                             modifier = Modifier.size(26.dp)
                         )
                     }
+                }
+                if (settings.isQuickLinksEnabled && settings.quickLinks.isNotEmpty()) {
                     IconButton(
-                        onClick = onShowInfo,
+                        onClick = onToggleQuickLinksBar,
                         modifier = Modifier
                             .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
-                            .size(48.dp)
+                            .size(buttonSize)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Info,
-                            contentDescription = "Image Info",
-                            tint = Color.White,
+                            imageVector = Icons.Filled.Link,
+                            contentDescription = if (showBar) "Hide Quick Links" else "Show Quick Links",
+                            tint = if (showBar) AppColors.Accent else Color.White,
                             modifier = Modifier.size(26.dp)
                         )
+                    }
+                }
+                IconButton(
+                    onClick = onEditTag,
+                    modifier = Modifier
+                        .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
+                    .size(buttonSize)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Sell,
+                        contentDescription = "Edit Image Tag",
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onShowInfo,
+                    modifier = Modifier
+                        .background(AppColors.ButtonOverlay, RoundedCornerShape(12.dp))
+                    .size(buttonSize)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = "Image Info",
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+
+            if (compactTopBar) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BrandAndClock()
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ActionButtons()
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BrandAndClock()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ActionButtons()
                     }
                 }
             }

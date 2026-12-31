@@ -67,4 +67,14 @@ class WeatherPollerTest {
         assertNotEquals(key, base.copy(weatherLon = 2.1).weatherRefreshKey())
         assertNotEquals(key, base.copy(isWeatherEnabled = false).weatherRefreshKey())
     }
+
+    @Test
+    fun cityNameIsDisplayOnlyAndDoesNotTriggerAFetch() {
+        val base = AppSettings(weatherLat = 48.8566, weatherLon = 2.3522, weatherCity = "Paris")
+
+        assertEquals(
+            base.weatherRefreshKey(),
+            base.copy(weatherCity = "Cairo").weatherRefreshKey()
+        )
+    }
 }

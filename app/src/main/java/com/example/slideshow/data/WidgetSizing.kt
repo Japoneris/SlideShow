@@ -21,6 +21,11 @@ object WidgetSizing {
     /** Fixed margin the dashboard keeps on each side of the screen. */
     const val DASHBOARD_MARGIN_DP = 24f
 
+    /** Below this width the dashboard top bar splits into two rows so no button is clipped. */
+    const val COMPACT_TOP_BAR_WIDTH_DP = 600f
+
+    fun isCompactTopBar(screenWidth: Float): Boolean = screenWidth < COMPACT_TOP_BAR_WIDTH_DP
+
     fun clampPercent(value: Int): Int = value.coerceIn(MIN_WIDTH_PERCENT, MAX_WIDTH_PERCENT)
 
     /** Width the configured percentages are relative to. Independent of any overlay. */

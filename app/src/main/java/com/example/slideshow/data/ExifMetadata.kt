@@ -21,6 +21,12 @@ object ExifMetadata {
         }
     }
 
+    /** EXIF orientations 5..8 rotate the image by 90°, swapping stored width and height. */
+    fun swapsDimensions(orientation: Int): Boolean = orientation in 5..8
+
+    fun orientedDimensions(width: Int, height: Int, orientation: Int): Pair<Int, Int> =
+        if (swapsDimensions(orientation)) Pair(height, width) else Pair(width, height)
+
     fun parseRational(value: String): Double? {
         val parts = value.split("/")
         return when (parts.size) {

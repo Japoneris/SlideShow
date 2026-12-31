@@ -36,17 +36,7 @@ object GeocodingService {
             if (connection.responseCode == 200) {
                 val responseText = connection.inputStream.bufferedReader().use { it.readText() }
                 val json = JSONObject(responseText)
-                val city = json.optString("city")
-                val locality = json.optString("locality")
-                val region = json.optString("principalSubdivision")
-                val country = json.optString("countryName")
-
-                val parts = listOfNotNull(
-                    city.ifBlank { locality.ifBlank { null } },
-                    region.ifBlank { null },
-                    country.ifBlank { null }
-                )
-                val placeName = parts.joinToString(", ").ifBlank { null }
+                val placeName = placeNameFrom(json)
                 if (placeName != null) GeocodingCache.put(cacheKey, placeName)
                 placeName
             } else {
@@ -61,5 +51,20 @@ object GeocodingService {
         } finally {
             connection?.disconnect()
         }
+    }
+
+    /** Builds the display place name from a BigDataCloud client API response. */
+    fun placeNameFrom(json: JSONObject): String? {
+        val city = json.optString("city")
+        val locality = json.optString("locality")
+        val region = json.optString("principalSubdivision")
+        val country = json.optString("countryName")
+
+        val parts = listOfNotNull(
+            city.ifBlank { locality.ifBlank { null } },
+            region.ifBlank { null },
+            country.ifBlank { null }
+        )
+        return parts.joinToString(", ").ifBlank { null }
     }
 }

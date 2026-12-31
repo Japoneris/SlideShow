@@ -57,10 +57,17 @@
             </tr>
             <tr>
               <td><code>api.bigdatacloud.net</code></td>
-              <td>Human-readable place name for GPS coordinates in the image info panel.</td>
-              <td>Only when the info panel is opened on a photo with GPS EXIF data and “Photo Location” is enabled.</td>
-              <td>Photo latitude and longitude.</td>
-              <td>Off by default; must be enabled explicitly.</td>
+              <td>Human-readable place name for GPS coordinates in the image info panel; approximate IP-based location for the weather settings.</td>
+              <td>Only when the info panel is opened on a photo with GPS EXIF data and “Photo Location” is enabled, or when the user taps “Auto-discover location” in Settings → Weather.</td>
+              <td>Photo latitude and longitude, or no coordinates (IP geolocation fallback).</td>
+              <td>Off by default; photo geocoding must be enabled explicitly, and location discovery is triggered only by the button.</td>
+            </tr>
+            <tr>
+              <td><code>photon.komoot.io</code></td>
+              <td>Forward geocoding of a place name into coordinates for the weather settings.</td>
+              <td>Only when the user submits a place name in Settings → Weather.</td>
+              <td>The place name typed by the user.</td>
+              <td>Triggered only by the “Look up” button or the IME “done” action.</td>
             </tr>
           </tbody>
         </table>
@@ -81,7 +88,7 @@
       <p>SlideShow reads folders on the tablet. To use photos stored on a phone, NAS or server, sync them into a local folder with <a href="https://syncthing.net/">Syncthing</a>, then select that folder in Settings → Slideshow; restart the app after a sync to rescan it. <a href="https://tailscale.com/">Tailscale</a> can connect the devices privately for remote administration, but it does not copy photos and needs no configuration in SlideShow.</p>
 
       <h2>Optional by design</h2>
-      <p>Neither network service is required for the dashboard to function. Weather is controlled by its widget setting, and geocoding must be enabled explicitly. The photo collection stays local unless the user chooses one of those options.</p>
+      <p>None of the network services is required for the dashboard to function. Weather is controlled by its widget setting, geocoding must be enabled explicitly, and location discovery or place-name lookup runs only when the user taps the corresponding button. The photo collection stays local unless the user chooses one of those options.</p>
 
       <p><a href="https://github.com/Japoneris/SlideShow/blob/HEAD/docs/network-disclosure.md">Read the full network disclosure →</a></p>
       <p><a href="install.html">Installation instructions →</a></p>

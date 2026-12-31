@@ -1,5 +1,6 @@
 package com.example.slideshow.ui
 
+import android.content.res.Configuration
 import com.example.slideshow.ui.theme.AppColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,14 +83,28 @@ fun MainScreen(
         )
     }
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    // Subset by orientation here, so the index and the list it addresses always
+    // belong to the same collection. FrontpageView renders this list verbatim.
+    val visibleImages = remember(sortedImages, settings.imageSubsettingEnabled, isLandscape) {
+        ImageSubsetting.filter(
+            sortedImages,
+            isLandscape = isLandscape,
+            enabled = settings.imageSubsettingEnabled,
+            width = { it.width },
+            height = { it.height }
+        )
+    }
+
     // Current image index, preserved across screen switches and configuration changes
     var currentImageIndex by rememberSaveable { mutableStateOf(0) }
+    val safeImageIndex = ImageSubsetting.safeIndex(visibleImages.size, currentImageIndex)
 
-    // Reset index when sorted images change (new folder, sort order change)
-    LaunchedEffect(sortedImages) {
-        if (currentImageIndex >= sortedImages.size) {
-            currentImageIndex = 0
-        }
+    // Reset index when the visible list changes (new folder, sort order, orientation
+    // or subsetting toggle). safeImageIndex already clamps during the first pass.
+    LaunchedEffect(visibleImages) {
+        currentImageIndex = 0
     }
 
     fun checkSleepMode() {
@@ -138,14 +154,10 @@ fun MainScreen(
     }
 
     val onPrevImage = {
-        if (sortedImages.isNotEmpty()) {
-            currentImageIndex = if (currentImageIndex - 1 < 0) sortedImages.size - 1 else currentImageIndex - 1
-        }
+        currentImageIndex = ImageSubsetting.previousIndex(visibleImages.size, safeImageIndex)
     }
     val onNextImage = {
-        if (sortedImages.isNotEmpty()) {
-            currentImageIndex = (currentImageIndex + 1) % sortedImages.size
-        }
+        currentImageIndex = ImageSubsetting.nextIndex(visibleImages.size, safeImageIndex)
     }
 
     fun saveTag(image: ImageItem, tag: String) {
@@ -237,14 +249,14 @@ fun MainScreen(
                 Screen.FRONTPAGE -> {
                     FrontpageView(
                         settings = settings,
-                        images = sortedImages,
-                        currentImageIndex = currentImageIndex,
+                        images = visibleImages,
+                        currentImageIndex = safeImageIndex,
+                        isLandscape = isLandscape,
                         onPrevImage = onPrevImage,
                         onNextImage = onNextImage,
                         isPlaying = playbackState.isPlaying,
                         onTogglePlayback = { pausedManually = !pausedManually },
                         onInfoPanelVisibilityChange = { pausedByInfoPanel = it },
-                        onResetIndex = { currentImageIndex = 0 },
                         weatherInfo = weatherInfo,
                         isFetchingWeather = isFetchingWeather,
                         onRefreshWeather = { weatherRefreshGeneration++ },

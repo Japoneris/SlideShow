@@ -1,8 +1,11 @@
 package com.example.slideshow.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 class CalendarRangeTest {
@@ -61,5 +64,76 @@ class CalendarRangeTest {
         val millis = LocalDate.of(2026, 1, 15).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
         assertEquals(LocalDate.of(2026, 1, 15), CalendarRange.eventDate(millis, ZoneOffset.UTC))
+    }
+
+    private fun julianDay(date: LocalDate): Long =
+        date.toEpochDay() + CalendarRange.JULIAN_DAY_EPOCH_OFFSET
+
+    private fun event(
+        begin: LocalDate,
+        endExclusive: LocalDate,
+        startDay: Long? = julianDay(begin),
+        endDay: Long? = julianDay(endExclusive.minusDays(1))
+    ): CalendarEvent = CalendarEvent(
+        title = "Test",
+        begin = begin.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        end = endExclusive.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        allDay = true,
+        location = null,
+        description = null,
+        organizer = null,
+        availability = null,
+        startDay = startDay,
+        endDay = endDay
+    )
+
+    @Test
+    fun allDayEventInChicagoUsesLocalStartDayNotUtcBegin() {
+        // Dec 30 all-day: BEGIN is Dec 30 00:00 UTC = Dec 29 18:00 in Chicago.
+        val chicago = ZoneId.of("America/Chicago")
+        val begin = LocalDate.of(2026, 12, 30).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        assertEquals(LocalDate.of(2026, 12, 29), CalendarRange.eventDate(begin, chicago))
+
+        val allDay = event(LocalDate.of(2026, 12, 30), LocalDate.of(2026, 12, 31))
+
+        assertEquals(listOf(LocalDate.of(2026, 12, 30)), CalendarRange.eventDates(allDay))
+        assertFalse(CalendarRange.eventCoversDate(allDay, LocalDate.of(2026, 12, 29)))
+        assertTrue(CalendarRange.eventCoversDate(allDay, LocalDate.of(2026, 12, 30)))
+        assertFalse(CalendarRange.eventCoversDate(allDay, LocalDate.of(2026, 12, 31)))
+    }
+
+    @Test
+    fun multiDayEventAppearsOnEveryDayFromStartDayThroughEndDay() {
+        val multiDay = event(LocalDate.of(2026, 12, 30), LocalDate.of(2027, 1, 3))
+
+        assertEquals(
+            listOf(
+                LocalDate.of(2026, 12, 30),
+                LocalDate.of(2026, 12, 31),
+                LocalDate.of(2027, 1, 1),
+                LocalDate.of(2027, 1, 2)
+            ),
+            CalendarRange.eventDates(multiDay)
+        )
+        assertFalse(CalendarRange.eventCoversDate(multiDay, LocalDate.of(2026, 12, 29)))
+        assertTrue(CalendarRange.eventCoversDate(multiDay, LocalDate.of(2027, 1, 2)))
+        assertFalse(CalendarRange.eventCoversDate(multiDay, LocalDate.of(2027, 1, 3)))
+    }
+
+    @Test
+    fun missingDayColumnsFallBackToBeginDate() {
+        val begin = LocalDate.of(2026, 12, 30).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val legacy = CalendarEvent(
+            title = "Legacy",
+            begin = begin,
+            end = begin,
+            allDay = false,
+            location = null,
+            description = null,
+            organizer = null,
+            availability = null
+        )
+
+        assertEquals(listOf(LocalDate.of(2026, 12, 30)), CalendarRange.eventDates(legacy))
     }
 }

@@ -464,7 +464,7 @@ internal fun SlideshowSettingsScreen(
                         Icon(Icons.Filled.Info, contentDescription = "Info", tint = AppColors.Accent)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "During this schedule, the app dims the display backlight entirely and blocks inputs, simulating hardware off. Double tap screen to temporarily override.",
+                            text = SleepSettingsText.SCHEDULE_NOTE,
                             fontSize = 11.sp,
                             color = AppColors.TextMuted
                         )
