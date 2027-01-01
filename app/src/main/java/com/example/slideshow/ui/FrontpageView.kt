@@ -214,6 +214,13 @@ fun FrontpageView(
         selectedCalendarEvent = null
     }
 
+    // Gesture listeners are installed once per list, so they must always call the
+    // latest callbacks and read the latest info-panel state rather than values
+    // captured at installation time.
+    val latestOnPrevImage by rememberUpdatedState(onPrevImage)
+    val latestOnNextImage by rememberUpdatedState(onNextImage)
+    val latestShowInfoPanel by rememberUpdatedState(showInfoPanel)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -222,7 +229,7 @@ fun FrontpageView(
                 val slop = viewConfiguration.touchSlop.toFloat()
                 awaitEachGesture {
                     // Swipe/tap gestures are ignored while the info panel is open
-                    if (showInfoPanel) return@awaitEachGesture
+                    if (latestShowInfoPanel) return@awaitEachGesture
                     val down = awaitFirstDown()
                     var dragDistance = 0f
                     var wasDrag = false
@@ -239,7 +246,7 @@ fun FrontpageView(
                     } while (event.changes.any { it.id == down.id && it.pressed })
 
                     if (wasDrag) {
-                        if (dragDistance < 0f) onNextImage() else onPrevImage()
+                        if (dragDistance < 0f) latestOnNextImage() else latestOnPrevImage()
                     } else {
                         // Tap on the empty screen hides any open widgets for a clean photo view
                         showWeatherWidget = false

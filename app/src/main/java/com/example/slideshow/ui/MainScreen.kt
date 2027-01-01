@@ -97,14 +97,22 @@ fun MainScreen(
         )
     }
 
-    // Current image index, preserved across screen switches and configuration changes
-    var currentImageIndex by rememberSaveable { mutableStateOf(0) }
-    val safeImageIndex = ImageSubsetting.safeIndex(visibleImages.size, currentImageIndex)
+    // Current image index, preserved across screen switches and configuration changes.
+    // A MutableIntState is held explicitly so navigation callbacks read the live index
+    // at call time even when installed once inside a long-lived gesture listener.
+    val currentImageIndexState = rememberSaveable { mutableIntStateOf(0) }
+    val imageNavigation = remember(currentImageIndexState) {
+        ImageNavigation(
+            currentIndex = { currentImageIndexState.intValue },
+            onIndexChange = { currentImageIndexState.intValue = it }
+        )
+    }
+    val safeImageIndex = ImageSubsetting.safeIndex(visibleImages.size, currentImageIndexState.intValue)
 
     // Reset index when the visible list changes (new folder, sort order, orientation
     // or subsetting toggle). safeImageIndex already clamps during the first pass.
     LaunchedEffect(visibleImages) {
-        currentImageIndex = 0
+        currentImageIndexState.intValue = 0
     }
 
     fun checkSleepMode() {
@@ -153,12 +161,8 @@ fun MainScreen(
         }
     }
 
-    val onPrevImage = {
-        currentImageIndex = ImageSubsetting.previousIndex(visibleImages.size, safeImageIndex)
-    }
-    val onNextImage = {
-        currentImageIndex = ImageSubsetting.nextIndex(visibleImages.size, safeImageIndex)
-    }
+    val onPrevImage = { imageNavigation.previous(visibleImages.size) }
+    val onNextImage = { imageNavigation.next(visibleImages.size) }
 
     fun saveTag(image: ImageItem, tag: String) {
         coroutineScope.launch {
