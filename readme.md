@@ -6,6 +6,7 @@
 
 This is a SlideShow app. It is made to run on a tablet.
 
+[See for visuals](https://japoneris.github.io/SlideShow/)
 
 It turns a tablet into a simple photo frame: choose a folder of pictures, let them cycle on the screen, and keep a small dashboard with the time, date, weather and agenda visible over the photo. The app is designed for a personal, always-on tablet — no account, no tracking, no cloud service required. It works offline; weather and photo-location lookup are optional.
 
