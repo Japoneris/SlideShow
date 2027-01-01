@@ -78,9 +78,11 @@ class SettingsRepositoryTest {
             sortOrder = SortOrder.DATE_ADDED,
             imageFitMode = ImageFitMode.BLACK_BORDER,
             imageSubsettingEnabled = false,
-            weatherLat = 45.764,
-            weatherLon = 4.8357,
-            weatherCity = "Lyon",
+            weatherLocations = listOf(
+                WeatherLocation("Lyon", 45.764, 4.8357),
+                WeatherLocation("Paris", 48.8566, 2.3522)
+            ),
+            weatherUnit = WeatherUnit.FAHRENHEIT,
             isSleepScheduleEnabled = true,
             sleepStartHour = 21,
             sleepStartMinute = 30,
@@ -114,9 +116,14 @@ class SettingsRepositoryTest {
         assertEquals(SortOrder.DATE_ADDED, loaded.sortOrder)
         assertEquals(ImageFitMode.BLACK_BORDER, loaded.imageFitMode)
         assertEquals(false, loaded.imageSubsettingEnabled)
-        assertEquals(45.764f, loaded.weatherLat.toFloat(), 0.00001f)
-        assertEquals(4.8357f, loaded.weatherLon.toFloat(), 0.00001f)
-        assertEquals("Lyon", loaded.weatherCity)
+        assertEquals(
+            listOf(
+                WeatherLocation("Lyon", 45.764, 4.8357),
+                WeatherLocation("Paris", 48.8566, 2.3522)
+            ),
+            loaded.weatherLocations
+        )
+        assertEquals(WeatherUnit.FAHRENHEIT, loaded.weatherUnit)
         assertEquals(true, loaded.isSleepScheduleEnabled)
         assertEquals(21, loaded.sleepStartHour)
         assertEquals(30, loaded.sleepStartMinute)
@@ -191,8 +198,32 @@ class SettingsRepositoryTest {
 
         assertEquals(emptyList<ImageFolder>(), loaded.folders)
         assertEquals(defaults.folderPathText, loaded.folderPathText)
-        assertEquals(defaults.weatherCity, loaded.weatherCity)
+        assertEquals(defaults.weatherLocations, loaded.weatherLocations)
+        assertEquals(defaults.weatherUnit, loaded.weatherUnit)
         assertEquals(defaults.dateFormat, loaded.dateFormat)
+    }
+
+    @Test
+    fun legacySingleWeatherLocationIsMigratedOnLoad() {
+        val store = InMemoryKeyValueStore()
+        store.putFloat("weather_lat", 45.764f)
+        store.putFloat("weather_lon", 4.8357f)
+        store.putString("weather_city", "Lyon")
+
+        assertEquals(
+            listOf(WeatherLocation("Lyon", 45.764f.toDouble(), 4.8357f.toDouble())),
+            SettingsRepository.load(store).weatherLocations
+        )
+    }
+
+    @Test
+    fun storedWeatherLocationsTakePrecedenceOverLegacyKeys() {
+        val store = InMemoryKeyValueStore()
+        val locations = listOf(WeatherLocation("Tokyo", 35.6762, 139.6503))
+        SettingsRepository.save(store, AppSettings(weatherLocations = locations))
+        store.putString("weather_city", "Old city")
+
+        assertEquals(locations, SettingsRepository.load(store).weatherLocations)
     }
 
     @Test

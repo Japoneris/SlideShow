@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
@@ -73,6 +74,7 @@ import com.example.slideshow.data.imagePresentation
 import com.example.slideshow.data.ImageItem
 import com.example.slideshow.data.WeatherInfo
 import com.example.slideshow.data.WeatherService
+import com.example.slideshow.data.WeatherTemperature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -93,9 +95,15 @@ fun WeatherWidgetCard(
     weatherInfo: WeatherInfo?,
     isFetchingWeather: Boolean,
     weatherExpanded: Boolean,
+    activeLocationIndex: Int,
+    onPreviousLocation: () -> Unit,
+    onNextLocation: () -> Unit,
     onToggleExpanded: () -> Unit,
     onRefreshWeather: () -> Unit
 ) {
+    val locations = settings.weatherLocations
+    val location = locations.getOrNull(activeLocationIndex)
+    val title = "${location?.displayName ?: "Weather"} Weather"
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -114,12 +122,38 @@ fun WeatherWidgetCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${settings.weatherCity} Weather",
+                    text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
                         color = Color.White,
                         fontWeight = FontWeight.Bold
-                    )
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                if (locations.size > 1) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onPreviousLocation, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = "Previous location",
+                                tint = Color.White
+                            )
+                        }
+                        Text(
+                            text = "${activeLocationIndex + 1}/${locations.size}",
+                            color = AppColors.TextMuted,
+                            fontSize = 12.sp
+                        )
+                        IconButton(onClick = onNextLocation, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Next location",
+                                tint = Color.White
+                            )
+                        }
+                    }
+                }
                 Row {
                     IconButton(onClick = onToggleExpanded, modifier = Modifier.size(36.dp)) {
                         Icon(
@@ -146,7 +180,7 @@ fun WeatherWidgetCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${weatherInfo.currentTemp}°C",
+                        text = WeatherTemperature.format(weatherInfo.currentTemp, settings.weatherUnit),
                         style = MaterialTheme.typography.displayMedium.copy(
                             color = Color.White,
                             fontWeight = FontWeight.Bold
@@ -191,7 +225,9 @@ fun WeatherWidgetCard(
                                 style = MaterialTheme.typography.bodyLarge
                             )
                             Text(
-                                text = "${day.minTemp}° / ${day.maxTemp}°",
+                                text = WeatherTemperature.formatRange(
+                                    day.minTemp, day.maxTemp, settings.weatherUnit
+                                ),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     color = Color.White,
                                     fontWeight = FontWeight.SemiBold

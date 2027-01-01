@@ -72,9 +72,11 @@ object SettingsRepository {
     private const val KEY_SORT_ORDER = "sort_order"
     private const val KEY_IMAGE_FIT_MODE = "image_fit_mode"
     private const val KEY_IMAGE_SUBSETTING = "image_subsetting_enabled"
-    private const val KEY_WEATHER_LAT = "weather_lat"
-    private const val KEY_WEATHER_LON = "weather_lon"
-    private const val KEY_WEATHER_CITY = "weather_city"
+    private const val KEY_WEATHER_LAT = "weather_lat"          // legacy single location
+    private const val KEY_WEATHER_LON = "weather_lon"          // legacy single location
+    private const val KEY_WEATHER_CITY = "weather_city"        // legacy single location
+    private const val KEY_WEATHER_LOCATIONS = "weather_locations"
+    private const val KEY_WEATHER_UNIT = "weather_unit"
     private const val KEY_SLEEP_ENABLED = "sleep_enabled"
     private const val KEY_SLEEP_START_H = "sleep_start_h"
     private const val KEY_SLEEP_START_M = "sleep_start_m"
@@ -107,6 +109,26 @@ object SettingsRepository {
         val legacyLayout = parseEnumOrNull<WidgetLayout>(
             store.getString(KEY_WIDGET_LAYOUT, null)
         )
+        val defaultLocation = defaults.weatherLocations.first()
+        // Distinguish an absent locations key (upgrade from a single location)
+        // from a stored list, so deleting entries never resurrects the legacy location.
+        val storedLocationsJson = store.getString(KEY_WEATHER_LOCATIONS, null)
+        val legacyLat = store.getFloat(KEY_WEATHER_LAT, Float.NaN)
+        val legacyLon = store.getFloat(KEY_WEATHER_LON, Float.NaN)
+        val legacyCity = store.getString(KEY_WEATHER_CITY, null)?.ifBlank { null }
+        val weatherLocations = if (storedLocationsJson != null) {
+            weatherLocationsFromJson(storedLocationsJson)
+        } else if (legacyLat.isNaN() || legacyLon.isNaN()) {
+            listOf(defaultLocation)
+        } else {
+            listOf(
+                WeatherLocation(
+                    displayName = legacyCity ?: defaultLocation.displayName,
+                    latitude = legacyLat.toDouble(),
+                    longitude = legacyLon.toDouble()
+                )
+            )
+        }
         return AppSettings(
             folders = loadFolders(store, defaults),
             transitionIntervalSec = store.getInt(KEY_INTERVAL, defaults.transitionIntervalSec),
@@ -121,9 +143,11 @@ object SettingsRepository {
             imageSubsettingEnabled = store.getBoolean(
                 KEY_IMAGE_SUBSETTING, defaults.imageSubsettingEnabled
             ),
-            weatherLat = store.getFloat(KEY_WEATHER_LAT, defaults.weatherLat.toFloat()).toDouble(),
-            weatherLon = store.getFloat(KEY_WEATHER_LON, defaults.weatherLon.toFloat()).toDouble(),
-            weatherCity = store.getString(KEY_WEATHER_CITY, defaults.weatherCity) ?: defaults.weatherCity,
+            weatherLocations = weatherLocations,
+            weatherUnit = parseEnum(
+                store.getString(KEY_WEATHER_UNIT, defaults.weatherUnit.name),
+                defaults.weatherUnit
+            ),
             isSleepScheduleEnabled = store.getBoolean(
                 KEY_SLEEP_ENABLED, defaults.isSleepScheduleEnabled
             ),
@@ -186,9 +210,14 @@ object SettingsRepository {
         store.putString(KEY_SORT_ORDER, settings.sortOrder.name)
         store.putString(KEY_IMAGE_FIT_MODE, settings.imageFitMode.name)
         store.putBoolean(KEY_IMAGE_SUBSETTING, settings.imageSubsettingEnabled)
-        store.putFloat(KEY_WEATHER_LAT, settings.weatherLat.toFloat())
-        store.putFloat(KEY_WEATHER_LON, settings.weatherLon.toFloat())
-        store.putString(KEY_WEATHER_CITY, settings.weatherCity)
+        store.putString(KEY_WEATHER_LOCATIONS, weatherLocationsToJson(settings.weatherLocations))
+        // Mirror the first location into the legacy keys so an older app version can
+        // still show a location after a downgrade. The list key stays authoritative.
+        val firstLocation = settings.weatherLocations.firstOrNull() ?: DEFAULT_WEATHER_LOCATION
+        store.putFloat(KEY_WEATHER_LAT, firstLocation.latitude.toFloat())
+        store.putFloat(KEY_WEATHER_LON, firstLocation.longitude.toFloat())
+        store.putString(KEY_WEATHER_CITY, firstLocation.displayName)
+        store.putString(KEY_WEATHER_UNIT, settings.weatherUnit.name)
         store.putBoolean(KEY_SLEEP_ENABLED, settings.isSleepScheduleEnabled)
         store.putInt(KEY_SLEEP_START_H, settings.sleepStartHour)
         store.putInt(KEY_SLEEP_START_M, settings.sleepStartMinute)

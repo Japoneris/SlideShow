@@ -113,4 +113,46 @@ class FolderPathsTest {
             )
         )
     }
+
+    @Test
+    fun absolutePathIncludesSubfoldersForLocalExternalStorage() {
+        val authority = "com.android.externalstorage.documents"
+
+        assertEquals(
+            "/storage/emulated/0/DCIM/Trip/IMG_1234.jpg",
+            FolderPaths.absolutePath("primary:DCIM/Trip/IMG_1234.jpg", authority)
+        )
+        assertEquals(
+            "/storage/emulated/0",
+            FolderPaths.absolutePath("primary:", authority)
+        )
+        assertEquals(
+            "/storage/sdcard/Pictures/a.png",
+            FolderPaths.absolutePath("sdcard:Pictures/a.png", authority)
+        )
+        assertEquals(
+            "/storage/emulated/0/Download/a.png",
+            FolderPaths.absolutePath(
+                "raw:/storage/emulated/0/Download/a.png",
+                "com.android.providers.downloads.documents"
+            )
+        )
+    }
+
+    @Test
+    fun absolutePathIsUnavailableForRemoteOrOpaqueProviders() {
+        assertEquals(null, FolderPaths.absolutePath("image:42", "com.android.providers.media.documents"))
+        assertEquals(null, FolderPaths.absolutePath("abc123", "org.nextcloud.documents"))
+        assertEquals(null, FolderPaths.absolutePath("1234", "com.android.providers.downloads.documents"))
+    }
+
+    @Test
+    fun absolutePathWorksOnEncodedDocumentUri() {
+        val uri = "content://com.android.externalstorage.documents/tree/primary%3ADCIM/document/primary%3ADCIM%2FTrip%2FIMG_1234.jpg"
+        val decoded = FolderPaths.documentIdFromUriString(uri)
+        assertEquals(
+            "/storage/emulated/0/DCIM/Trip/IMG_1234.jpg",
+            FolderPaths.absolutePath(decoded, "com.android.externalstorage.documents")
+        )
+    }
 }

@@ -16,8 +16,17 @@ data class ImageItem(
     val dateTaken: Long = 0L,
     val fileSize: Long = 0,
     val width: Int = 0,
-    val height: Int = 0
-)
+    val height: Int = 0,
+    /** Subfolder path relative to the selected root, empty when at the root. */
+    val relativeFolderPath: String = ""
+) {
+    /** Absolute path on the device when the SAF provider exposes one (local storage). */
+    val absolutePath: String?
+        get() = FolderPaths.absolutePath(
+            documentId = FolderPaths.documentIdFromUriString(uri.toString()),
+            authority = uri.authority.orEmpty()
+        )
+}
 
 object ImageLoader {
     private const val TAG = "ImageLoader"
@@ -80,7 +89,9 @@ object ImageLoader {
         
         try {
             val rootDocId = DocumentsContract.getTreeDocumentId(rootUri)
-            scanFolder(contentResolver, rootUri, rootDocId, "All Photos", imageList, readMetadata)
+            scanFolder(
+                contentResolver, rootUri, rootDocId, "All Photos", "", imageList, readMetadata
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Error scanning directory", e)
         }
@@ -103,6 +114,7 @@ object ImageLoader {
         treeUri: Uri,
         parentDocId: String,
         collectionName: String,
+        relativeFolderPath: String,
         outList: MutableList<ImageItem>,
         readMetadata: Boolean
     ) {
@@ -135,7 +147,14 @@ object ImageLoader {
                     val fileSize = if (sizeCol != -1) cursor.getLong(sizeCol) else 0L
 
                     if (DocumentsContract.Document.MIME_TYPE_DIR == mimeType) {
-                        scanFolder(contentResolver, treeUri, docId, displayName, outList, readMetadata)
+                        val childPath = if (relativeFolderPath.isEmpty()) {
+                            displayName
+                        } else {
+                            "$relativeFolderPath/$displayName"
+                        }
+                        scanFolder(
+                            contentResolver, treeUri, docId, displayName, childPath, outList, readMetadata
+                        )
                     } else if (mimeType.startsWith("image/") || 
                                displayName.endsWith(".jpg", ignoreCase = true) || 
                                displayName.endsWith(".jpeg", ignoreCase = true) || 
@@ -164,7 +183,8 @@ object ImageLoader {
                                 dateTaken = metadata.dateTaken,
                                 fileSize = fileSize,
                                 width = metadata.width,
-                                height = metadata.height
+                                height = metadata.height,
+                                relativeFolderPath = relativeFolderPath
                             )
                         )
                     }

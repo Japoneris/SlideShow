@@ -109,6 +109,9 @@ internal fun DashboardOverlay(
     weatherExpanded: Boolean,
     onToggleWeatherExpanded: () -> Unit,
     onRefreshWeather: () -> Unit,
+    activeWeatherLocationIndex: Int,
+    onPreviousWeatherLocation: () -> Unit,
+    onNextWeatherLocation: () -> Unit,
     showWeatherWidget: Boolean,
     showCalendarWidget: Boolean,
     onToggleWeatherWidget: () -> Unit,
@@ -356,7 +359,10 @@ internal fun DashboardOverlay(
                                         isFetchingWeather = isFetchingWeather,
                                         weatherExpanded = weatherExpanded,
                                         onToggleExpanded = onToggleWeatherExpanded,
-                                        onRefreshWeather = onRefreshWeather
+                                        onRefreshWeather = onRefreshWeather,
+                                        activeLocationIndex = activeWeatherLocationIndex,
+                                        onPreviousLocation = onPreviousWeatherLocation,
+                                        onNextLocation = onNextWeatherLocation
                                     )
                                 }
                             }
@@ -386,7 +392,10 @@ internal fun DashboardOverlay(
                                         isFetchingWeather = isFetchingWeather,
                                         weatherExpanded = weatherExpanded,
                                         onToggleExpanded = onToggleWeatherExpanded,
-                                        onRefreshWeather = onRefreshWeather
+                                        onRefreshWeather = onRefreshWeather,
+                                        activeLocationIndex = activeWeatherLocationIndex,
+                                        onPreviousLocation = onPreviousWeatherLocation,
+                                        onNextLocation = onNextWeatherLocation
                                     )
                                 }
                             }

@@ -52,7 +52,10 @@ class WeatherPollerTest {
 
     @Test
     fun refreshKeyIgnoresUnrelatedSettingsChanges() {
-        val base = AppSettings(weatherLat = 48.0, weatherLon = 2.0, isWeatherEnabled = true)
+        val base = AppSettings(
+            weatherLocations = listOf(WeatherLocation("Paris", 48.0, 2.0)),
+            isWeatherEnabled = true
+        )
         val key = base.weatherRefreshKey()
 
         assertEquals(
@@ -60,21 +63,53 @@ class WeatherPollerTest {
             base.copy(
                 transitionIntervalSec = 99,
                 imageFitMode = ImageFitMode.BLURRED_BACKGROUND,
+                weatherUnit = WeatherUnit.FAHRENHEIT,
                 quickLinks = listOf(QuickLink(1L, "x", "https://example.org"))
             ).weatherRefreshKey()
         )
-        assertNotEquals(key, base.copy(weatherLat = 48.1).weatherRefreshKey())
-        assertNotEquals(key, base.copy(weatherLon = 2.1).weatherRefreshKey())
+        assertNotEquals(
+            key,
+            base.copy(weatherLocations = listOf(WeatherLocation("Lyon", 48.1, 2.0)))
+                .weatherRefreshKey()
+        )
+        assertNotEquals(
+            key,
+            base.copy(weatherLocations = listOf(WeatherLocation("Lyon", 48.0, 2.1)))
+                .weatherRefreshKey()
+        )
         assertNotEquals(key, base.copy(isWeatherEnabled = false).weatherRefreshKey())
     }
 
     @Test
-    fun cityNameIsDisplayOnlyAndDoesNotTriggerAFetch() {
-        val base = AppSettings(weatherLat = 48.8566, weatherLon = 2.3522, weatherCity = "Paris")
+    fun displayNameIsDisplayOnlyAndDoesNotTriggerAFetch() {
+        val base = AppSettings(
+            weatherLocations = listOf(WeatherLocation("Paris", 48.8566, 2.3522))
+        )
 
         assertEquals(
             base.weatherRefreshKey(),
-            base.copy(weatherCity = "Cairo").weatherRefreshKey()
+            base.copy(weatherLocations = listOf(WeatherLocation("Cairo", 48.8566, 2.3522)))
+                .weatherRefreshKey()
+        )
+    }
+
+    @Test
+    fun refreshKeySelectsTheActiveLocationAndClampsOutOfRangeIndex() {
+        val settings = AppSettings(
+            weatherLocations = listOf(
+                WeatherLocation("Paris", 48.8566, 2.3522),
+                WeatherLocation("Lyon", 45.764, 4.8357)
+            ),
+            isWeatherEnabled = true
+        )
+
+        assertEquals(settings.weatherRefreshKey(0), WeatherRefreshKey(48.8566, 2.3522, true))
+        assertEquals(settings.weatherRefreshKey(1), WeatherRefreshKey(45.764, 4.8357, true))
+        assertEquals(settings.weatherRefreshKey(99), settings.weatherRefreshKey(1))
+        assertEquals(settings.weatherRefreshKey(-5), settings.weatherRefreshKey(0))
+        assertEquals(
+            WeatherRefreshKey(0.0, 0.0, false),
+            settings.copy(weatherLocations = emptyList()).weatherRefreshKey(0)
         )
     }
 }

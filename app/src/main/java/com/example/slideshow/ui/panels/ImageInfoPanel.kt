@@ -210,6 +210,14 @@ private fun ImageInfoPanelContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 InfoRow("Name", image.name)
+                // Absolute device path includes the containing subfolder, which the
+                // name and root collection alone do not show when subfolders are used.
+                val absolutePath = image.absolutePath
+                if (absolutePath != null) {
+                    InfoRow("Path", absolutePath)
+                } else if (image.relativeFolderPath.isNotBlank()) {
+                    InfoRow("Subfolder", image.relativeFolderPath)
+                }
                 InfoRow("Collection", image.collectionName)
                 InfoRow("Source Folder", settings.folderPathText)
                 InfoRow("Date Modified", formatDate(image.dateModified))

@@ -5,8 +5,16 @@ import kotlinx.coroutines.delay as coroutineDelay
 /** Only these fields may restart the weather refresh effect. */
 data class WeatherRefreshKey(val lat: Double, val lon: Double, val enabled: Boolean)
 
-fun AppSettings.weatherRefreshKey(): WeatherRefreshKey =
-    WeatherRefreshKey(weatherLat, weatherLon, isWeatherEnabled)
+fun AppSettings.weatherRefreshKey(locationIndex: Int = 0): WeatherRefreshKey {
+    val safeIndex = if (weatherLocations.isEmpty()) {
+        -1
+    } else {
+        locationIndex.coerceIn(0, weatherLocations.lastIndex)
+    }
+    val location = weatherLocations.getOrNull(safeIndex)
+        ?: return WeatherRefreshKey(0.0, 0.0, false)
+    return WeatherRefreshKey(location.latitude, location.longitude, isWeatherEnabled)
+}
 
 /**
  * Owns the weather refresh schedule so it can be exercised without a device.

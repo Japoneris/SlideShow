@@ -48,6 +48,13 @@ fun MainScreen(
     var weatherInfo by remember { mutableStateOf<WeatherInfo?>(null) }
     var isFetchingWeather by remember { mutableStateOf(false) }
     var weatherRefreshGeneration by remember { mutableIntStateOf(0) }
+    var weatherLocationIndex by rememberSaveable { mutableIntStateOf(0) }
+    val weatherCache = remember { mutableStateMapOf<WeatherRefreshKey, WeatherInfo>() }
+    val safeWeatherLocationIndex = if (settings.weatherLocations.isEmpty()) {
+        0
+    } else {
+        weatherLocationIndex.coerceIn(0, settings.weatherLocations.lastIndex)
+    }
     val coroutineScope = rememberCoroutineScope()
     
     var isSleepModeActive by remember { mutableStateOf(false) }
@@ -123,17 +130,22 @@ fun MainScreen(
         }
     }
 
-    // Weather: one fetch at startup / when location or the enable flag changes,
+    // Weather: one fetch at startup / when the active location or enable flag changes,
     // then one every 30 minutes. A manual refresh restarts this single poller,
-    // so no second concurrent fetch path exists.
-    val weatherKey = settings.weatherRefreshKey()
+    // so no second concurrent fetch path exists. Switching locations shows any
+    // cached data for that location while the poller refreshes it.
+    val weatherKey = settings.weatherRefreshKey(safeWeatherLocationIndex)
     LaunchedEffect(weatherKey, weatherRefreshGeneration) {
+        weatherInfo = weatherCache[weatherKey]
         WeatherPoller(
             fetch = { WeatherService.fetchWeather(weatherKey.lat, weatherKey.lon) }
         ).run(
             enabled = weatherKey.enabled,
             onLoadingChange = { isFetchingWeather = it },
-            onResult = { weatherInfo = it }
+            onResult = { info ->
+                if (info != null) weatherCache[weatherKey] = info
+                weatherInfo = info
+            }
         )
     }
 
@@ -163,6 +175,14 @@ fun MainScreen(
 
     val onPrevImage = { imageNavigation.previous(visibleImages.size) }
     val onNextImage = { imageNavigation.next(visibleImages.size) }
+    val onPrevWeatherLocation = {
+        val count = settings.weatherLocations.size
+        if (count > 0) weatherLocationIndex = (safeWeatherLocationIndex - 1 + count) % count
+    }
+    val onNextWeatherLocation = {
+        val count = settings.weatherLocations.size
+        if (count > 0) weatherLocationIndex = (safeWeatherLocationIndex + 1) % count
+    }
 
     fun saveTag(image: ImageItem, tag: String) {
         coroutineScope.launch {
@@ -264,6 +284,9 @@ fun MainScreen(
                         weatherInfo = weatherInfo,
                         isFetchingWeather = isFetchingWeather,
                         onRefreshWeather = { weatherRefreshGeneration++ },
+                        activeWeatherLocationIndex = safeWeatherLocationIndex,
+                        onPreviousWeatherLocation = onPrevWeatherLocation,
+                        onNextWeatherLocation = onNextWeatherLocation,
                         tagStore = tagStore,
                         tagsVersion = tagsVersion,
                         onSaveTag = { image, tag -> saveTag(image, tag) },
