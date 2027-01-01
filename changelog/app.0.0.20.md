@@ -1,6 +1,7 @@
 # v0.0.20 (versionCode 20)
 
-Weather location lookup and units, automatic photo refresh, calendar day handling and dashboard fixes.
+Weather location lookup and units, progressive photo scanning, automatic photo refresh,
+calendar day handling and dashboard fixes.
 
 - Weather settings can now fill latitude, longitude and display name automatically:
   "Auto-discover location" estimates the location from the IP address via BigDataCloud
@@ -8,9 +9,17 @@ Weather location lookup and units, automatic photo refresh, calendar day handlin
   Photon (OpenStreetMap) and fills the coordinates without replacing a custom display label.
   All three fields remain editable by hand.
 - Weather is off by default so the app makes no network request at first launch.
+- Photo folders are scanned progressively in batches of 20 deduplicated images:
+  the first batch is shown as soon as it is found so the slideshow starts quickly
+  on large collections, and the scan then continues silently in the background.
+  The displayed photo is tracked by its URI so newly arriving batches do not reset
+  the slideshow to the first image.
 - Photo folders are rescanned silently every 30 seconds while the app is in the
   foreground and on resume, so newly copied photos appear without restarting;
   an unchanged folder no longer resets the slideshow position.
+- Slideshow Settings shows the number of indexed images and a "Sync now" button to
+  rebuild the full collection (including removing deleted photos), in addition to
+  the automatic 30-second foreground refresh.
 - Orientation subsetting filters out portrait or landscape photos using their
   EXIF-displayed dimensions (orientations 5..8 swap width and height).
 - Calendar day/week/month views and event details use CalendarContract.Instances
@@ -40,5 +49,6 @@ Weather location lookup and units, automatic photo refresh, calendar day handlin
   place search, broken-image text, sleep/weather settings text, calendar day ranges,
   EXIF orientation, widget sizing, settings persistence and weather polling, plus
   live-index swipe navigation, weather unit conversion, multi-location persistence and
-  migration, latitude.to URL formatting and absolute path derivation
-  (153 tests total).
+  migration, latitude.to URL formatting, absolute path derivation, batched scan
+  collection, incremental list merging and identity-based position resolution
+  (160 tests total).

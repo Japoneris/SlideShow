@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,8 +50,11 @@ import com.example.slideshow.data.TimeInput
 @Composable
 internal fun SlideshowSettingsScreen(
     settings: AppSettings,
+    imageCount: Int,
+    isScanning: Boolean,
     onSettingsChanged: (AppSettings) -> Unit,
     onPickFolder: () -> Unit,
+    onSyncImages: () -> Unit,
     onBack: () -> Unit
 ) {
     var sleepStartInput by remember {
@@ -111,6 +114,36 @@ internal fun SlideshowSettingsScreen(
                             )
                         }
                     }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "$imageCount image${if (imageCount == 1) "" else "s"} indexed" +
+                            if (isScanning) " · scanning…" else "",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        text = "New photos are added automatically while the app is open (every 30 seconds and on resume). Sync now rebuilds the collection and removes deleted photos.",
+                        color = AppColors.TextMuted,
+                        fontSize = 12.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = onSyncImages,
+                    enabled = !isScanning && settings.folders.isNotEmpty(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Accent)
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Sync now")
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))

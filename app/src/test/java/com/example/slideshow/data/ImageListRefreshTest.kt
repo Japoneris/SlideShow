@@ -20,4 +20,17 @@ class ImageListRefreshTest {
     fun intervalIsThirtySeconds() {
         assertEquals(30_000L, ImageListRefresh.INTERVAL_MS)
     }
+
+    @Test
+    fun mergeNewAppendsOnlyUnseenItemsInOrder() {
+        val current = listOf("a", "b", "c")
+        val incoming = listOf("b", "d", "a", "e", "d")
+
+        assertEquals(
+            listOf("a", "b", "c", "d", "e"),
+            ImageListRefresh.mergeNew(current, incoming) { it }
+        )
+        assertEquals(current, ImageListRefresh.mergeNew(current, current) { it })
+        assertEquals(incoming.distinct(), ImageListRefresh.mergeNew(emptyList(), incoming) { it })
+    }
 }

@@ -41,7 +41,8 @@ fun MainScreen(
     setupMessage: String?,
     tagStore: TagStore,
     onSettingsChanged: (AppSettings) -> Unit,
-    onPickFolder: () -> Unit
+    onPickFolder: () -> Unit,
+    onSyncImages: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(Screen.FRONTPAGE) }
     val context = LocalContext.current
@@ -104,22 +105,34 @@ fun MainScreen(
         )
     }
 
-    // Current image index, preserved across screen switches and configuration changes.
-    // A MutableIntState is held explicitly so navigation callbacks read the live index
-    // at call time even when installed once inside a long-lived gesture listener.
-    val currentImageIndexState = rememberSaveable { mutableIntStateOf(0) }
-    val imageNavigation = remember(currentImageIndexState) {
+    // Position is tracked by photo identity (URI) rather than a raw index, so
+    // progressive batches appending new photos keep the current photo on screen
+    // instead of jumping back to the first image. The index is derived live from
+    // the identity on every recomposition.
+    var currentImageKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val latestVisibleImages by rememberUpdatedState(visibleImages)
+    val latestDerivedIndex by rememberUpdatedState(
+        ImageListPosition.indexOfKey(visibleImages, currentImageKey) { it.uri.toString() }
+    )
+    val imageNavigation = remember {
         ImageNavigation(
-            currentIndex = { currentImageIndexState.intValue },
-            onIndexChange = { currentImageIndexState.intValue = it }
+            currentIndex = { latestDerivedIndex },
+            onIndexChange = { index ->
+                currentImageKey = latestVisibleImages.getOrNull(index)?.uri?.toString()
+            }
         )
     }
-    val safeImageIndex = ImageSubsetting.safeIndex(visibleImages.size, currentImageIndexState.intValue)
+    val safeImageIndex = ImageSubsetting.safeIndex(visibleImages.size, latestDerivedIndex)
 
-    // Reset index when the visible list changes (new folder, sort order, orientation
-    // or subsetting toggle). safeImageIndex already clamps during the first pass.
-    LaunchedEffect(visibleImages) {
-        currentImageIndexState.intValue = 0
+    // Reset to the first photo only when the collection or its ordering changes.
+    LaunchedEffect(
+        settings.folders,
+        settings.sortOrder,
+        settings.randomSeed,
+        settings.imageSubsettingEnabled,
+        isLandscape
+    ) {
+        currentImageKey = null
     }
 
     fun checkSleepMode() {
@@ -301,9 +314,11 @@ fun MainScreen(
                         settings = settings,
                         tagStore = tagStore,
                         images = images,
+                        isScanning = isScanning,
                         onTagsChanged = { tagsVersion++ },
                         onSettingsChanged = onSettingsChanged,
                         onPickFolder = onPickFolder,
+                        onSyncImages = onSyncImages,
                         onBack = { currentScreen = Screen.FRONTPAGE }
                     )
                 }

@@ -79,43 +79,56 @@ object ImageLoader {
         return ImageMetadata(oriented.first, oriented.second, dateTaken)
     }
 
-    fun scanDirectory(
+    /** Scans several directories and removes duplicates caused by overlapping folders.
+     * [onBatch] receives deduplicated items as they are found, in bounded batches,
+     * so the UI can start showing photos before the whole tree has been scanned. */
+    suspend fun scanDirectories(
         context: Context,
-        rootUri: Uri,
-        readMetadata: Boolean = true
+        folders: List<ImageFolder>,
+        onBatch: suspend (List<ImageItem>) -> Unit = {},
+        batchSize: Int = ImageBatchCollector.DEFAULT_BATCH_SIZE
     ): List<ImageItem> {
-        val imageList = mutableListOf<ImageItem>()
-        val contentResolver = context.contentResolver
-        
+        val collector = ImageBatchCollector<ImageItem>(
+            batchSize = batchSize,
+            keyOf = { FolderPaths.documentKey(it.uri.toString()) },
+            onBatch = onBatch
+        )
+        folders.forEach { folder ->
+            scanTree(
+                context.contentResolver,
+                folder.uri,
+                // Reading EXIF would download every original from a remote provider.
+                readMetadata = !FolderPaths.isRemoteTreeUri(folder.uriString),
+                onItem = collector::add
+            )
+        }
+        collector.flush()
+        return collector.all
+    }
+
+    private suspend fun scanTree(
+        contentResolver: ContentResolver,
+        rootUri: Uri,
+        readMetadata: Boolean,
+        onItem: suspend (ImageItem) -> Unit
+    ) {
         try {
             val rootDocId = DocumentsContract.getTreeDocumentId(rootUri)
             scanFolder(
-                contentResolver, rootUri, rootDocId, "All Photos", "", imageList, readMetadata
+                contentResolver, rootUri, rootDocId, "All Photos", "", onItem, readMetadata
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error scanning directory", e)
         }
-        return imageList
     }
 
-    /** Scans several directories and removes duplicates caused by overlapping folders. */
-    fun scanDirectories(context: Context, folders: List<ImageFolder>): List<ImageItem> =
-        folders.flatMap { folder ->
-            scanDirectory(
-                context = context,
-                rootUri = folder.uri,
-                // Reading EXIF would download every original from a remote provider.
-                readMetadata = !FolderPaths.isRemoteTreeUri(folder.uriString)
-            )
-        }.distinctBy { FolderPaths.documentKey(it.uri.toString()) }
-
-    private fun scanFolder(
+    private suspend fun scanFolder(
         contentResolver: ContentResolver,
         treeUri: Uri,
         parentDocId: String,
         collectionName: String,
         relativeFolderPath: String,
-        outList: MutableList<ImageItem>,
+        onItem: suspend (ImageItem) -> Unit,
         readMetadata: Boolean
     ) {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
@@ -153,7 +166,7 @@ object ImageLoader {
                             "$relativeFolderPath/$displayName"
                         }
                         scanFolder(
-                            contentResolver, treeUri, docId, displayName, childPath, outList, readMetadata
+                            contentResolver, treeUri, docId, displayName, childPath, onItem, readMetadata
                         )
                     } else if (mimeType.startsWith("image/") || 
                                displayName.endsWith(".jpg", ignoreCase = true) || 
@@ -174,7 +187,7 @@ object ImageLoader {
                             // timestamp instead of downloading every original for EXIF.
                             ImageMetadata(0, 0, dateModified)
                         }
-                        outList.add(
+                        onItem(
                             ImageItem(
                                 uri = fileUri,
                                 name = displayName,

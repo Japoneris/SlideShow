@@ -41,6 +41,8 @@ import kotlinx.coroutines.withContext
 
 private data class FolderWarning(val folder: ImageFolder, val relation: FolderOverlap)
 
+private enum class ScanMode { INITIAL, BACKGROUND, MANUAL }
+
 class MainActivity : ComponentActivity() {
     private val TAG = "MainActivity"
 
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity() {
     private var setupMessageState by mutableStateOf<String?>(null)
     private var folderWarningState by mutableStateOf<FolderWarning?>(null)
     private var scanJob: Job? = null
+    private var scanGeneration = 0
     private var hasResumed = false
 
     private val settingsStore by lazy {
@@ -142,7 +145,7 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (isActive) {
                     delay(ImageListRefresh.INTERVAL_MS)
-                    scanImages(showScanningIndicator = false)
+                    scanImages(ScanMode.BACKGROUND)
                 }
             }
         }
@@ -166,12 +169,13 @@ class MainActivity : ComponentActivity() {
                             saveSettings()
                             if (foldersChanged) {
                                 ImageHashCache.clear()
-                                scanImages()
+                                scanImages(ScanMode.INITIAL)
                             }
                         },
                         onPickFolder = {
                             openDirectoryLauncher.launch(null)
-                        }
+                        },
+                        onSyncImages = { scanImages(ScanMode.MANUAL) }
                     )
                 }
                 folderWarningState?.let { warning ->
@@ -212,11 +216,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun scanImages(showScanningIndicator: Boolean = true) {
+    /**
+     * Progressive scan: [ScanMode.INITIAL] publishes the first batch immediately so
+     * the slideshow starts before a large folder tree has been fully read, then
+     * continues silently in the background. [ScanMode.BACKGROUND] (every 30 s and
+     * on resume) streams newly copied photos into the list as batches arrive and
+     * reconciles deletions at the end. [ScanMode.MANUAL] rebuilds the whole list.
+     */
+    private fun scanImages(mode: ScanMode = ScanMode.INITIAL) {
         val folders = settingsState.folders
         // A background refresh must not cancel an already-running explicit scan.
-        if (!showScanningIndicator && scanJob?.isActive == true) return
+        if (mode == ScanMode.BACKGROUND && scanJob?.isActive == true) return
         scanJob?.cancel()
+        val generation = ++scanGeneration
 
         if (folders.isEmpty()) {
             scanJob = null
@@ -226,27 +238,48 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        if (showScanningIndicator) {
+        if (mode != ScanMode.BACKGROUND) {
             isScanningState = true
             setupMessageState = null
         }
         scanJob = lifecycleScope.launch(Dispatchers.IO) {
+            var setupHidden = mode != ScanMode.INITIAL
             val list = try {
-                ImageLoader.scanDirectories(this@MainActivity, folders)
+                ImageLoader.scanDirectories(
+                    context = this@MainActivity,
+                    folders = folders,
+                    onBatch = onBatch@{ batch ->
+                        if (generation != scanGeneration || !isActive || mode == ScanMode.MANUAL) {
+                            return@onBatch
+                        }
+                        withContext(Dispatchers.Main) {
+                            if (generation != scanGeneration) return@withContext
+                            if (!setupHidden && batch.isNotEmpty()) {
+                                setupHidden = true
+                                isScanningState = false
+                                setupMessageState = null
+                            }
+                            imagesState = ImageListRefresh.mergeNew(
+                                imagesState, batch
+                            ) { it.uri.toString() }
+                        }
+                    }
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "Error scanning directory", e)
                 emptyList()
             }
-            if (!isActive) return@launch
+            if (!isActive || generation != scanGeneration) return@launch
             withContext(Dispatchers.Main) {
+                if (generation != scanGeneration) return@withContext
                 isScanningState = false
                 if (ImageListRefresh.shouldReplace(imagesState, list)) {
                     imagesState = list
-                    setupMessageState = if (list.isEmpty()) {
-                        "No images were found in the selected folders."
-                    } else {
-                        null
-                    }
+                }
+                setupMessageState = if (imagesState.isEmpty()) {
+                    "No images were found in the selected folders."
+                } else {
+                    null
                 }
                 Log.d(TAG, "Scanned ${list.size} images from ${folders.size} folders.")
             }
@@ -257,7 +290,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // onCreate already scans on first launch; rescan when returning to the app
         // so photos copied over while it was in the background show up immediately.
-        if (hasResumed) scanImages(showScanningIndicator = false)
+        if (hasResumed) scanImages(ScanMode.BACKGROUND)
         hasResumed = true
     }
 

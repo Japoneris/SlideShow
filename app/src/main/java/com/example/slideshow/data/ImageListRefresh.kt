@@ -10,4 +10,10 @@ object ImageListRefresh {
      * rescan does not reset the slideshow's current index.
      */
     fun <T> shouldReplace(current: List<T>, updated: List<T>): Boolean = current != updated
+
+    /** Appends only items not already present, preserving the existing order. */
+    fun <T> mergeNew(current: List<T>, incoming: List<T>, keyOf: (T) -> String): List<T> {
+        val known = current.mapTo(mutableSetOf(), keyOf)
+        return current + incoming.filter { known.add(keyOf(it)) }
+    }
 }

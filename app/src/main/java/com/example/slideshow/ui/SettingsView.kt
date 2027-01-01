@@ -62,9 +62,11 @@ fun SettingsView(
     settings: AppSettings,
     tagStore: TagStore,
     images: List<ImageItem>,
+    isScanning: Boolean,
     onTagsChanged: () -> Unit,
     onSettingsChanged: (AppSettings) -> Unit,
     onPickFolder: () -> Unit,
+    onSyncImages: () -> Unit,
     onBack: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(SettingsScreen.MAIN) }
@@ -76,8 +78,11 @@ fun SettingsView(
         )
         SettingsScreen.SLIDESHOW -> SlideshowSettingsScreen(
             settings = settings,
+            imageCount = images.size,
+            isScanning = isScanning,
             onSettingsChanged = onSettingsChanged,
             onPickFolder = onPickFolder,
+            onSyncImages = onSyncImages,
             onBack = { currentScreen = SettingsScreen.MAIN }
         )
         SettingsScreen.QUICK_LINKS -> QuickLinksSettingsScreen(
