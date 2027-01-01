@@ -33,4 +33,27 @@ class ImageListPositionTest {
         assertNull(ImageListPosition.keyAt(emptyList<String>(), 3) { it })
         assertEquals("b", ImageListPosition.keyAt(listOf("a", "b"), 99) { it })
     }
+
+    @Test
+    fun firstPhotoStaysOnScreenAcrossBatchesEvenWithRandomReshuffling() {
+        var collection = emptyList<String>()
+        var currentKey: String? = null
+        val displayed = mutableListOf<String>()
+
+        repeat(12) { batch ->
+            val incoming = (batch * 10 until (batch + 1) * 10).map { "photo$it" }
+            collection = ImageListRefresh.mergeNew(collection, incoming) { it }
+            val shuffled = ImageSorter.sort(
+                collection, SortOrder.RANDOM, 42L,
+                name = { it }, modified = { 0L }, captured = { 0L }
+            )
+            // Same latch as MainScreen: capture the first photo's identity once.
+            if (currentKey == null || shuffled.none { it == currentKey }) {
+                currentKey = shuffled.first()
+            }
+            displayed += shuffled[ImageListPosition.indexOfKey(shuffled, currentKey) { it }]
+        }
+
+        assertEquals(List(12) { displayed.first() }, displayed)
+    }
 }

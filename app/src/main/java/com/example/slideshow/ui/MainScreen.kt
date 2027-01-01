@@ -135,6 +135,21 @@ fun MainScreen(
         currentImageKey = null
     }
 
+    // Latch the first photo's identity as soon as the collection has items. Without
+    // this, RANDOM order reshuffles the growing list on every incoming batch and the
+    // photo at index 0 flickers during the initial scan. Once latched, the identity
+    // survives subsequent batches and reshuffles, and auto-advance waits for the
+    // interval in FrontpageView (whose effect restarts while batches keep arriving).
+    LaunchedEffect(visibleImages) {
+        if (visibleImages.isEmpty()) return@LaunchedEffect
+        val keyStillPresent = currentImageKey?.let { key ->
+            visibleImages.any { it.uri.toString() == key }
+        } == true
+        if (!keyStillPresent) {
+            currentImageKey = visibleImages.first().uri.toString()
+        }
+    }
+
     fun checkSleepMode() {
         isSleepModeActive = if (tempOverrideSleepMode) {
             false

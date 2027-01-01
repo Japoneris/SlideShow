@@ -12,8 +12,9 @@ calendar day handling and dashboard fixes.
 - Photo folders are scanned progressively in batches of 20 deduplicated images:
   the first batch is shown as soon as it is found so the slideshow starts quickly
   on large collections, and the scan then continues silently in the background.
-  The displayed photo is tracked by its URI so newly arriving batches do not reset
-  the slideshow to the first image.
+  The displayed photo's identity is latched from the first batch, so RANDOM order
+  reshuffling on subsequent batches does not make the slideshow flicker through
+  images; auto-advance resumes at the configured interval once the list settles.
 - Photo folders are rescanned silently every 30 seconds while the app is in the
   foreground and on resume, so newly copied photos appear without restarting;
   an unchanged folder no longer resets the slideshow position.
@@ -51,4 +52,4 @@ calendar day handling and dashboard fixes.
   live-index swipe navigation, weather unit conversion, multi-location persistence and
   migration, latitude.to URL formatting, absolute path derivation, batched scan
   collection, incremental list merging and identity-based position resolution
-  (160 tests total).
+  (161 tests total).
